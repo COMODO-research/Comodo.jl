@@ -3798,8 +3798,10 @@ function distmarch(F::Vector{NgonFace{N,Int}}, V::Vector{Point{ND,TV}}, indStart
         end
     end
 
-    if isnothing(d)
+    if isnothing(d)                   
         d = fill(Inf, length(V)) # Initialise distance vector as all Inf values
+        ind_unused = unused_indices(F, V) # Get indices for V in F that are used 
+        d[ind_unused] .= NaN
     end
 
     if isnothing(l)
@@ -3881,14 +3883,14 @@ function distseedpoints(F::Vector{NgonFace{N,Int}}, V::Vector{Point{ND,TV}}, num
     if isnothing(con_V2V)
         con_V2V = con_vertex_vertex_f(F, V) # Face connectivity is used such that "diagonals" for n-gons with n>3 are included
     end
-    
+ 
     # Compute initial distances
     d, dd, l = distmarch(F, V, indSeed; con_V2V=con_V2V)
-
+    
     # Iteratively find new points furthest away from others
     if numPoints>length(indSeed)
         for _ in length(indSeed):1:numPoints-1            
-            push!(indSeed, findmax(d)[2]) # Add furthest point to set
+            push!(indSeed, findmax(filter(!isnan, d))[2]) # Add furthest point to set
             d, dd, l = distmarch(F, V, indSeed; dd=dd, d=d, con_V2V=con_V2V, l=l) # Recompute distances       
         end
     end
@@ -4273,14 +4275,14 @@ Keyword arguments:
     `close_loop`    : `true` or `false` to set if the curve is to be assumed 
                       closed or not.          
 """
-function make_geospline(V::Vector{Point{ND,TV}}; rtol = 1e-8, niter = 1, spline_order=4, close_loop=false) where ND where TV<:Real
+function make_geospline(V::Vector{Point{ND,TV}}; rtol = 1e-8, niter = 1, spline_order=4, close_loop=false, bc=BSplineKit.Natural()) where ND where TV<:Real
     LL = curve_length(V) # Initialise as along curve (multi-linear) distance
     if close_loop
         D = last(LL) + norm(V[1]-V[end]) # Use last plus end step to close loop
         bc = BSplineKit.Periodic(D) # Use periodic bc for closed curves
     else
         D = last(LL) # Just last distance
-        bc = BSplineKit.Natural() # Use natural
+        bc = bc # Use natural
     end
     S = BSplineKit.interpolate(LL, deepcopy(V), BSplineOrder(spline_order), bc) # Create interpolator
 
@@ -4289,11 +4291,10 @@ function make_geospline(V::Vector{Point{ND,TV}}; rtol = 1e-8, niter = 1, spline_
         dS = BSplineKit.Derivative() * S  # spline derivative        
         @inbounds for i in 2:lastindex(LL) 
             # Compute length of segment [i-1, i]   
-            L[i] = L[i - 1] + integrate_segment_(dS, LL[i-1], LL[i], rtol)    
-        end
-        
+            L[i] = L[i - 1] + _integrate_segment(dS, LL[i-1], LL[i], rtol)    
+        end        
         if close_loop 
-            D = last(L) + integrate_segment_(dS, LL[end], D, rtol)           
+            D = last(L) + _integrate_segment(dS, LL[end], D, rtol)           
             bc = BSplineKit.Periodic(D)                   
         else
             D = last(L)
@@ -4304,11 +4305,20 @@ function make_geospline(V::Vector{Point{ND,TV}}; rtol = 1e-8, niter = 1, spline_
     return S, L, D
 end
 
-function integrate_segment_(dS, l1, l2, rtol)
-    segment_length, _ = quadgk(l1, l2; rtol) do t
+"""
+    _integrate_segment(dS, l1, l2, rtol)
+
+Integrates spline segment length
+
+# Description 
+This function uses `quadgk` to integrate a spline segment `dS` between `l1` and
+`l2` to return the spline segment's length. 
+"""
+function _integrate_segment(dS, l1, l2, rtol)
+    L, _ = quadgk(l1, l2; rtol) do t
         norm(dS(t))  # integrate |S'(t)| in segment [i, i + 1]
     end    
-    return segment_length
+    return L
 end
 
 """
@@ -4469,7 +4479,14 @@ function sweeploft(Vc::Vector{Point{ND,TV}},V1::Vector{Point{ND,TV}},V2::Vector{
 
     # Determine rotation between sections 
     n = normalizevector(Vc[2]-Vc[1]) # Curve start vector 
-    n3_1 = facenormal([collect(1:length(V1))],V1)[1] # Curve normal vector
+    
+    # Curve normal vector
+    if close_loop==false 
+        n3_1 = normalizevector(cross(n, V1[2]-V1[1]))    
+    else # Closed loop so use the loop "face" normal direction
+        n3_1 = facenormal([collect(1:length(V1))], V1)[1]         
+    end
+    
     if dot(n,n3_1)<0 # Check if anti-aligned
         n3_1 = -n3_1 # Flip vector
         V1 = circshift(reverse(V1),1) # Reverse curve order
@@ -4485,8 +4502,14 @@ function sweeploft(Vc::Vector{Point{ND,TV}},V1::Vector{Point{ND,TV}},V2::Vector{
     n1_1 = normalizevector(cross(n2_1,n3_1))
     S1p = mapreduce(permutedims,vcat,[n1_1,n2_1,n3_1])
 
-    n = normalizevector(Vc[end]-Vc[end-1])
-    n3_2 = facenormal([collect(1:length(V2))],V2)[1] 
+    n = normalizevector(Vc[end]-Vc[end-1])    
+    # Curve normal vector
+    if close_loop==false 
+        n3_2 = normalizevector(cross(n, V2[2]-V2[1]))    
+    else # Closed loop so use the loop "face" normal direction
+        n3_2 = facenormal([collect(1:length(V2))], V2)[1]         
+    end
+     
     # if dot(n,n3_2)<0
     #     n3_2 = -n3_2
     # end
@@ -11395,11 +11418,11 @@ number of corners for that voxel that are found within the surface defined by
 When using number of points:
 
 Inputs: 
-    `F`: The minor or tube radius 
-    `V`: The major radius
-    `xr`: The number of points in the minor radius direction
-    `yr`: The number of points in the major radius direction
-    `zr`: The number of points in the major radius direction
+    `F`: The faces of the in input mesh 
+    `V`: The vertices for the input mesh
+    `xr`: A range for the voxel grid in the x-direction
+    `yr`: A range for the voxel grid in the y-direction
+    `zr`: A range for the voxel grid in the z-direction
 
 Keyword arguments: 
     `tolEps`: A tolerance for `mesh2bool`. 
@@ -11427,6 +11450,44 @@ function inmesh_voxels(F::AbstractVector{NgonFace{N, TF}}, V::Vector{Point{3, TV
         end
     end
     return C
+end
+
+"""
+    unused_indices(E, V)
+
+Returns unused point indices
+
+# Description
+This function takes as input a vector of elements or faces `E` and a vector of 
+points `V`, next the function returns the indices of points that do not appear
+in `E`, i.e. unused point indices. 
+
+Inputs: 
+    `E`: A vector of faces or elements  
+    `V`: A vector of points
+
+Output:
+    `ind`: the unused indices for `V` for points not in `E`
+"""
+function unused_indices(E, V)
+    if !isempty(E)
+        indUsed = elements2indices(E)
+        m = length(V)
+        n = length(indUsed)
+        k = m-n
+        indUnused = Vector{Int}()
+        if k>0 # There are unused point 
+            sizehint!(indUnused, k) # Add size hint since we know it will be k elements long
+            for i in eachindex(V)
+                if !in(i, indUsed)
+                    push!(indUnused, i)
+                end 
+            end
+        end
+        return indUnused   
+    else
+        return collect(1:length(V)) 
+    end
 end
 
 #= 

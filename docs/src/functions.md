@@ -386,6 +386,21 @@ Comodo.separate_vertices
 Comodo.evenly_sample
 ```
 
+## `make_geospline`
+```@docs 
+Comodo.make_geospline
+```
+
+## `_integrate_segment`
+```@docs 
+Comodo._integrate_segment
+```
+
+## `evenly_space`
+```@docs 
+Comodo.evenly_space
+```
+
 ## `invert_faces`
 ```@docs 
 Comodo.invert_faces
@@ -1119,4 +1134,9 @@ Comodo._interleaved_range
 ## `inmesh_voxels`
 ```@docs 
 Comodo.inmesh_voxels
+```
+
+## `unused_indices`
+```@docs 
+Comodo.unused_indices
 ```

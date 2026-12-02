@@ -4849,15 +4849,15 @@ end
     end
 end
 
-@testset "Comodo.integrate_segment_" verbose = true begin
+@testset "Comodo._integrate_segment" verbose = true begin
     eps_level = 1e-6
     r = 3.25
     nc = 1000
     V = circlepoints(r,nc)
     S,_,D = Comodo.make_geospline(V; rtol=1e-8, niter=10, spline_order=4, close_loop=true)
     dS = BSplineKit.Derivative() * S  # spline derivative
-    L = Comodo.integrate_segment_(dS,0,D,1e-8)
-    @test isapprox(L,2*pi*r,atol=eps_level)
+    L = Comodo._integrate_segment(dS, 0.0, D, 1e-8)
+    @test isapprox(L, 2.0*pi*r, atol=eps_level)
 end
 
 @testset "make_geospline" verbose = true begin
@@ -10857,6 +10857,40 @@ end
     # Check for known result, corners get 1, mid-edge get 2, mid-face get 4, mid element gets 8. 
     @test C == [1 2 1; 2 4 2; 1 2 1;;; 2 4 2; 4 8 4; 2 4 2;;; 1 2 1; 2 4 2; 1 2 1]
 end
+
+@testset "unused_indices" verbose = true begin   
+    # Empty input (should return all indices)
+    E = Vector{TriangleFace{Int}}()
+    V = Vector{Point{Float64}}(undef, 7) 
+    ind = unused_indices(E, V)
+    @test ind == collect(1:length(V))
+
+    # Empty input and empty point set (should return empty)
+    E = Vector{TriangleFace{Int}}()
+    V = Vector{Point{Float64}}() 
+    ind = unused_indices(E, V)
+    @test isempty(ind)
+
+
+    # All point used (should return empty)
+    E = [QuadFace{Int}(1, 2, 3, 4), QuadFace{Int}(4, 5, 6, 7)]
+    V = Vector{Point{Float64}}(undef, 7) 
+    ind = unused_indices(E, V)
+    @test isempty(ind)
+
+    # 7 out of 11 points used point used (should return 4 indices)
+    E = [QuadFace{Int}(1, 2, 3, 4), QuadFace{Int}(4, 5, 6, 7)]
+    V = Vector{Point{Float64}}(undef, 11) 
+    ind = unused_indices(E, V)
+    @test ind == collect(8:11)
+
+    # 8 out of 15 points used point used (should return empty)
+    E = [Hex8{Int}(1, 2, 3, 4, 5, 6, 7, 8)]
+    V = Vector{Point{Float64}}(undef, 15) 
+    ind = unused_indices(E, V)
+    @test ind == collect(9:15)
+end
+
 
 # # UNCOMMENT TO RUN ALL DEMOS ------------------------------------------------
 # if get(ENV, "CI", "false") != "true"
