@@ -10913,6 +10913,38 @@ end
     @test ind == collect(9:15)
 end
 
+@testset "getcontours" verbose = true begin
+    eps_tol = 1e-4
+    x = range(-2.0, 2.0, 200)
+    y = range(-2.0, 2.0, 200)
+    z = Matrix{Float64}(undef, (length(x), length(y)))
+    for (i, x) in enumerate(x)
+        for (j, y) in enumerate(y)
+            z[i, j] = sqrt(x^2 + y^2)      
+        end
+    end
+    level = 1.5
+    Pc = getcontours(z; level=level, x=x, y=y)
+    R = [norm(p) for p in Pc[1]]
+
+    @test length(Pc)==1 
+    @test all(isapprox.(R, level, atol=eps_tol))
+
+    x = range(0.0, 1.0, 200)
+    y = range(0.0, 1.0, 200)
+    z = Matrix{Float64}(undef, (length(x), length(y)))
+    for (i, x) in enumerate(x)
+        for (j, y) in enumerate(y)
+            z[i, j] = sqrt(x^2 + y^2)      
+        end
+    end
+    level = 1.0
+    Pc = getcontours(z; level=level)
+    R = [norm(p) for p in Pc[1]]
+
+    @test length(Pc)==1 
+    @test all(isapprox.(R, level, atol=eps_tol))
+end
 
 # # UNCOMMENT TO RUN ALL DEMOS ------------------------------------------------
 # if get(ENV, "CI", "false") != "true"

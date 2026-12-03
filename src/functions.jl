@@ -11498,6 +11498,25 @@ function unused_indices(E, V)
     end
 end
 
+function getcontours(A; level=0.0, x=nothing, y=nothing)
+    siz = size(A)
+    if isnothing(x)
+        x = range(0.0, 1.0, siz[1])
+    end
+    if isnothing(y)
+        y = range(0.0, 1.0, siz[2])
+    end
+
+    C = contours(x, y, A, [level])
+    Pc = Vector{Vector{Point{3, Float64}}}()
+    for c in Contour.lines(C.contours[1])
+        xc, yc = Contour.coordinates(c)
+        P = [Point{3, Float64}(xc, yc, 0.0) for (xc, yc) in zip(xc, yc)]
+        push!(Pc, P[1:end-1])
+    end
+    return Pc
+end
+
 #= 
    Copyright 2024-2026 Kevin Mattheus Moerman and the Comodo developers
 
