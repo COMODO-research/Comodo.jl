@@ -777,7 +777,7 @@ function meshedges(F::AbstractVector{NgonFace{N,T}}; unique_only=false, edgetype
     nf = length(F)
     E = Vector{LineFace{T}}(undef, length(edgetypes)*nf)
     for (i, f) in enumerate(F) # Loop over each node/point for the current simplex                           
-        for (s, j) in enumerate(edgetypes) 
+        for (s, j) in enumerate(edgetypes)
             idx = i + (s-1)*nf
             E[idx] = LineFace{T}(f[j], f[mod1(j+1, N)])
         end
@@ -792,7 +792,7 @@ function meshedges(F::AbstractVector{NgonFace{N,T} where N}; unique_only=false) 
     # sizehint!(E, length(F)*length(F[1])) # Size hint based on first
     for (i, f) in enumerate(F) # Loop over each node/point for the current simplex                           
         N = length(f)
-        for j in 1:length(f) 
+        for j in 1:length(f)
             idx = i + (j-1)*nf
             # E[idx] = LineFace{T}(f[j], f[mod1(j+1, N)])
             push!(E, LineFace{T}(f[j], f[mod1(j+1, N)]))
@@ -2249,13 +2249,13 @@ This function take the faces `F` and vertices `V` and merges points that are suf
 similar. Once points are merged the indices in `F` are corrected for the new reduced
 point set. 
 """
-function mergevertices(F::Union{Vector{<: NgonFace}, Vector{<: AbstractElement}}, V::Vector{Point{ND,TV}}; roundVertices=true, pointSpacing=nothing, numDigitsMerge=nothing) where ND where TV<:Real
+function mergevertices(F::Union{Vector{<: NgonFace},Vector{<: AbstractElement}}, V::Vector{Point{ND,TV}}; roundVertices=true, pointSpacing=nothing, numDigitsMerge=nothing) where ND where TV<:Real
     if isnothing(numDigitsMerge)
         if isnothing(pointSpacing)
             pointSpacing = pointspacingmean(F, V)
         end
     end
-    V, indUnique, indMap = mergevertices(V; roundVertices=roundVertices, pointSpacing=pointSpacing, numDigitsMerge=numDigitsMerge)    
+    V, indUnique, indMap = mergevertices(V; roundVertices=roundVertices, pointSpacing=pointSpacing, numDigitsMerge=numDigitsMerge)
     indexmap!(F, indMap)
     return F, V, indUnique, indMap
 end
@@ -3549,8 +3549,8 @@ function pointspacingmean(F::Vector{NgonFace{N,TF}}, V::Vector{Point{ND,TV}}) wh
     return pSum/length(E)
 end
 
-function pointspacingmean(F::Vector{NgonFace{N,TF} where N}, V::Vector{Point{ND,TV}}) where TF<:Integer where ND where TV<:Real   
-    E = meshedges(F; unique_only=true)    
+function pointspacingmean(F::Vector{NgonFace{N,TF} where N}, V::Vector{Point{ND,TV}}) where TF<:Integer where ND where TV<:Real
+    E = meshedges(F; unique_only=true)
     pSum = 0.0
     @inbounds for e in E
         pSum += norm(V[e[1]]-V[e[2]])
@@ -4481,7 +4481,7 @@ function kabsch_rot(V1::Vector{Point{ND,TV1}}, V2::Vector{Point{ND,TV2}}) where 
                 @inbounds A[i, j] += V1[q][i]*V2[q][j]
             end
         end
-    end    
+    end
 
     # Kabsch algorithm
     U, _, V = svd(A)
@@ -4506,7 +4506,7 @@ number (negative or positive) of full twists to the loft.
 Finally the optional parameter `close_loop` (default is `true`) determines if the
 section curves are deemed closed or open ended. 
 """
-function sweeploft(V::Vector{Point{3, TV}}, V1::Vector{Point{3, TV1}}, V2::Vector{Point{3, TV2}}; face_type=:quad, num_twist::Int=0, close_loop=true, twist_factor=range(TV(0), TV(1), length(V)), blend_factor=range(TV(0), TV(1), length(V)), spline_order=4) where TV<:AbstractFloat where TV1<:AbstractFloat where TV2<:AbstractFloat
+function sweeploft(V::Vector{Point{3,TV}}, V1::Vector{Point{3,TV1}}, V2::Vector{Point{3,TV2}}; face_type=:quad, num_twist::Int=0, close_loop=true, twist_factor=range(TV(0), TV(1), length(V)), blend_factor=range(TV(0), TV(1), length(V)), spline_order=4) where TV<:AbstractFloat where TV1<:AbstractFloat where TV2<:AbstractFloat
     # Get RMF
     e1, e2, e3 = rmf(V; spline_order=spline_order)
 
@@ -4519,27 +4519,27 @@ function sweeploft(V::Vector{Point{3, TV}}, V1::Vector{Point{3, TV1}}, V2::Vecto
     V2c = [Q2'*(v-V[end]) for v in V2] # Shift and rotate last section     
     Q_12 = kabsch_rot(V1c, V2c) # Rotation remaining between sections 
     t_a = Rotations.params(AngleAxis(Q_12)) # Angle/axis representation
-    a = Vec{3, TV}(t_a[2:end]) # Axis of rotation in section space
+    a = Vec{3,TV}(t_a[2:end]) # Axis of rotation in section space
     γ = t_a[1] # angle in section space 
     V2c_r = [Q_12'*v for v in V2c] # Remove residual rotation between sections         
 
     np = length(V1) # Number of points per section 
-    VC = Vector{Point{3, TV}}(undef, length(V)*np) # Point vector    
-    for i in eachindex(V)         
+    VC = Vector{Point{3,TV}}(undef, length(V)*np) # Point vector    
+    for i in eachindex(V)
         Q_12 = AngleAxis(blend_factor[i]*γ, a[1], a[2], a[3]) # Define residual rotation proportion to align sections
         Q_e = basis2rot(e1[i], e2[i], e3[i]) # Define rotation to map to current axis 
         if num_twist!=0 # Define current additional twist around e1  
             Q_twist = AngleAxis(twist_factor[i]*twist_angle, e1[i][1], e1[i][2], e1[i][3])
             Q = Q_twist*Q_e*Q_12 # Create combined rotation matrix 
-        else 
+        else
             Q = Q_e*Q_12 # Create combined rotation matrix 
-        end        
+        end
         V_section_now = (1.0-blend_factor[i])*V1c .+ blend_factor[i]*V2c_r
-        V1cr = [(Q*v)+V[i] for v in V_section_now]        
-        VC[1+(i-1)*np:i*np] = V1cr        
-    end    
+        V1cr = [(Q*v)+V[i] for v in V_section_now]
+        VC[(1+(i-1)*np):(i*np)] = V1cr
+    end
 
-    FC = grid2surf(VC, length(V); face_type=face_type, periodicity=(close_loop,false))
+    FC = grid2surf(VC, length(V); face_type=face_type, periodicity=(close_loop, false))
     return FC, VC
 end
 
@@ -5736,7 +5736,7 @@ Computes closed surface volume
 This function computes the volume of a closed surface defined by the faces `F` 
 and the vertices `V`. 
 """
-function surfacevolume(F::Vector{NgonFace{N,TF}}, V::Vector{Point{ND,TV}}) where N where TF<:Integer where ND where TV<:Real    
+function surfacevolume(F::Vector{NgonFace{N,TF}}, V::Vector{Point{ND,TV}}) where N where TF<:Integer where ND where TV<:Real
     vol = 0.0
     for f in F
         zm = 0.5*mean([V[i][3] for i in f]) # 0.5 * mean z coordinate of current face 
@@ -11346,7 +11346,7 @@ function torus(r1::T1, r2::T2, pointSpacing::T3; face_type=:quad, spacing_type=:
     else
         throw(ArgumentError("Invalid spacing_type, valid options are: :middle, :inner, and :outer"))
     end
-    n2 = ceil(Int, (r2p*2.0*π)/pointSpacing)    
+    n2 = ceil(Int, (r2p*2.0*π)/pointSpacing)
     return torus(r1, r2, n1, n2; face_type=face_type)
 end
 
@@ -11472,7 +11472,7 @@ Keyword arguments:
 Output:
     `Pc`: A vector of vectors containing points for each contour
 """
-function getcontours(A::AbstractArray{T, 2}; level=0.0, x=nothing, y=nothing) where T<:AbstractFloat
+function getcontours(A::AbstractArray{T,2}; level=0.0, x=nothing, y=nothing) where T<:AbstractFloat
     siz = size(A)
     if isnothing(x)
         x = range(T(0), T(1), siz[1])
@@ -11481,11 +11481,11 @@ function getcontours(A::AbstractArray{T, 2}; level=0.0, x=nothing, y=nothing) wh
         y = range(T(0), T(1), siz[2])
     end
     C = contours(x, y, A, [level])
-    Pc = Vector{Vector{Point{3, T}}}()
+    Pc = Vector{Vector{Point{3,T}}}()
     for c in Contour.lines(C.contours[1])
         xc, yc = Contour.coordinates(c)
-        P = [Point{3, T}(xc, yc, 0) for (xc, yc) in zip(xc, yc)]
-        push!(Pc, P[1:end-1])
+        P = [Point{3,T}(xc, yc, 0) for (xc, yc) in zip(xc, yc)]
+        push!(Pc, P[1:(end-1)])
     end
     return Pc
 end
@@ -11507,16 +11507,16 @@ Output:
     `F`: A vector of vectors containing points for each contour
 """
 function import_obj_geom(loadName::String)
-    F = Vector{NgonFace{M, Int} where M}()
+    F = Vector{NgonFace{M,Int} where M}()
     V = Vector{Point{3,Float64}}()
     m = 0 # This will be the per face vertex count but starts at zero
     singleFaceType = true
     file_IO = open(loadName) # Open file for reading 
-    for line in eachline(file_IO)        
-        splitLine = strip.(split(line, " ")) 
+    for line in eachline(file_IO)
+        splitLine = strip.(split(line, " "))
         if splitLine[1] == "f" # Face line           
             f = Vector{Int}()
-            for s in splitLine[2:end] 
+            for s in splitLine[2:end]
                 s_split = split(s, "/")
                 push!(f, parse(Int64, s_split[1]))
             end
@@ -11526,7 +11526,7 @@ function import_obj_geom(loadName::String)
                 end
             end
             m = length(f) # The number of vertices for the current face 
-            push!(F, NgonFace{m, Int}(f)) # Add the current face to the vector of faces 
+            push!(F, NgonFace{m,Int}(f)) # Add the current face to the vector of faces 
         elseif splitLine[1] == "v" # Vertex line 
             push!(V, Point{3,Float64}(parse.(Float64, splitLine[2:end])))
         end
@@ -11534,18 +11534,18 @@ function import_obj_geom(loadName::String)
     close(file_IO) # Close file again 
 
     # Convert to single face type if the mesh was not mixed 
-    if singleFaceType==true        
+    if singleFaceType==true
         if m==2
             faceType = LineFace{Int} # Might never happen for obj files? 
         elseif m==3
             faceType = TriangleFace{Int}
         elseif m==4
             faceType = QuadFace{Int}
-        else 
-            faceType = NgonFace{m, Int}
+        else
+            faceType = NgonFace{m,Int}
         end
-        F = [faceType(f) for f in F] 
-    end    
+        F = [faceType(f) for f in F]
+    end
     return F, V
 end
 
@@ -11577,22 +11577,22 @@ Output:
 [1] Mirtich, B. (1996). Fast and Accurate Computation of Polyhedral Mass Properties. Journal of Graphics Tools, 1(2), 31-50. https://doi.org/10.1080/10867651.1996.10487458     
 [2] https://people.eecs.berkeley.edu/~jfc/mirtich/massProps.html    
 """
-function surface_mass_properties(F::Union{Vector{NgonFace{N,TF}}, Vector{NgonFace{M, Int} where M}}, V::Vector{Point{ND,TV}}; density = TV(1)) where N where TF<:Integer where ND where TV<:AbstractFloat            
+function surface_mass_properties(F::Union{Vector{NgonFace{N,TF}},Vector{NgonFace{M,Int} where M}}, V::Vector{Point{ND,TV}}; density=TV(1)) where N where TF<:Integer where ND where TV<:AbstractFloat
     T0 = TV(0) # Total volume 
-    T1 = T2 = TP = Point{3, TV}(0, 0, 0) 
-    
+    T1 = T2 = TP = Point{3,TV}(0, 0, 0)
+
     @inbounds for f in F
         k = length(f) # Number of vertices for current face (varies for a mixed mesh)        
         n = facenormal(f, V) # The current face normal 
         p = V[f[1]] # Any point on plane
-        w = -dot(n, p)         
+        w = -dot(n, p)
         C = argmax(abs.(n)) # 3rd direction         
         A = mod1(C + 1, 3) # 1st direction 
         B = mod1(C + 2, 3) # 2nd direction 
-        P1 = Pa = Pb = Paa = Pab = Pbb = Paaa = Paab = Pabb = Pbbb = TV(0)        
+        P1 = Pa = Pb = Paa = Pab = Pbb = Paaa = Paab = Pabb = Pbbb = TV(0)
         @inbounds for i in 1:k
-            v1 = Point{3, TV}(V[f[i]])
-            v2 = Point{3, TV}(V[f[mod1(i+1, k)]])
+            v1 = Point{3,TV}(V[f[i]])
+            v2 = Point{3,TV}(V[f[mod1(i+1, k)]])
 
             # Compute the required integrals over a face projection. See Equations (89)-(98).
             a0 = v1[A] # a0 = f->poly->verts[f->verts[i]][A];
@@ -11600,74 +11600,108 @@ function surface_mass_properties(F::Union{Vector{NgonFace{N,TF}}, Vector{NgonFac
             a1 = v2[A] # a1 = f->poly->verts[f->verts[(i+1) % f->numVerts]][A];
             b1 = v2[B] # b1 = f->poly->verts[f->verts[(i+1) % f->numVerts]][B];
 
-            da = a1 - a0; db = b1 - b0
-            a0_2 = a0 * a0; a0_3 = a0_2 * a0; a0_4 = a0_3 * a0; b0_2 = b0 * b0; b0_3 = b0_2 * b0; b0_4 = b0_3 * b0;
-            a1_2 = a1 * a1; a1_3 = a1_2 * a1; b1_2 = b1 * b1; b1_3 = b1_2 * b1;
+            da = a1 - a0
+            db = b1 - b0
+            a0_2 = a0 * a0
+            a0_3 = a0_2 * a0
+            a0_4 = a0_3 * a0
+            b0_2 = b0 * b0
+            b0_3 = b0_2 * b0
+            b0_4 = b0_3 * b0
+            a1_2 = a1 * a1
+            a1_3 = a1_2 * a1
+            b1_2 = b1 * b1
+            b1_3 = b1_2 * b1
 
             C1 = a1 + a0
-            Ca = a1*C1 + a0_2; Caa = a1*Ca + a0_3; Caaa = a1*Caa + a0_4;
-            Cb = b1*(b1 + b0) + b0_2; Cbb = b1*Cb + b0_3; Cbbb = b1*Cbb + b0_4;
-            Cab = 3*a1_2 + 2*a1*a0 + a0_2; Kab = a1_2 + 2*a1*a0 + 3*a0_2;
-            Caab = a0*Cab + 4*a1_3; Kaab = a1*Kab + 4*a0_3;
-            Cabb = 4*b1_3 + 3*b1_2*b0 + 2*b1*b0_2 + b0_3;
-            Kabb = b1_3 + 2*b1_2*b0 + 3*b1*b0_2 + 4*b0_3;
+            Ca = a1*C1 + a0_2
+            Caa = a1*Ca + a0_3
+            Caaa = a1*Caa + a0_4
+            Cb = b1*(b1 + b0) + b0_2
+            Cbb = b1*Cb + b0_3
+            Cbbb = b1*Cbb + b0_4
+            Cab = 3*a1_2 + 2*a1*a0 + a0_2
+            Kab = a1_2 + 2*a1*a0 + 3*a0_2
+            Caab = a0*Cab + 4*a1_3
+            Kaab = a1*Kab + 4*a0_3
+            Cabb = 4*b1_3 + 3*b1_2*b0 + 2*b1*b0_2 + b0_3
+            Kabb = b1_3 + 2*b1_2*b0 + 3*b1*b0_2 + 4*b0_3
 
-            P1 += db*C1; 
-            Pa += db*Ca; Paa += db*Caa; Paaa += db*Caaa
-            Pb += da*Cb; Pbb += da*Cbb; Pbbb += da*Cbbb
-            Pab += db*(b1*Cab + b0*Kab); Paab += db*(b1*Caab + b0*Kaab); Pabb += da*(a1*Cabb + a0*Kabb)
+            P1 += db*C1
+            Pa += db*Ca
+            Paa += db*Caa
+            Paaa += db*Caaa
+            Pb += da*Cb
+            Pbb += da*Cbb
+            Pbbb += da*Cbbb
+            Pab += db*(b1*Cab + b0*Kab)
+            Paab += db*(b1*Caab + b0*Kaab)
+            Pabb += da*(a1*Cabb + a0*Kabb)
         end
 
-        P1 /= 2; 
-        Pa /= 6; Paa /= 12; Paaa /= 20; 
-        Pb /= -6; Pbb /= -12; Pbbb /= -20
-        Pab /= 24; Paab /= 60; Pabb /= -60
+        P1 /= 2
+        Pa /= 6
+        Paa /= 12
+        Paaa /= 20
+        Pb /= -6
+        Pbb /= -12
+        Pbbb /= -20
+        Pab /= 24
+        Paab /= 60
+        Pabb /= -60
 
         # Compute the required surface integrals over a polyhedral face. See Equations (57)-(68).
-        k1 = 1 / n[C]; k2 = k1^2; k3 = k2 * k1; k4 = k3 * k1
+        k1 = 1 / n[C]
+        k2 = k1^2
+        k3 = k2 * k1
+        k4 = k3 * k1
 
-        Fa = k1 * Pa; Fb = k1 * Pb; Fc = -k2 * (n[A]*Pa + n[B]*Pb + w*P1)
+        Fa = k1 * Pa
+        Fb = k1 * Pb
+        Fc = -k2 * (n[A]*Pa + n[B]*Pb + w*P1)
 
-        Faa = k1 * Paa; Fbb = k1 * Pbb
-        Fcc = k3 * (n[A]^2 * Paa + 2*n[A]*n[B]*Pab 
-                  + n[B]^2 * Pbb + w*(2*(n[A]*Pa + n[B]*Pb) + w*P1))
+        Faa = k1 * Paa
+        Fbb = k1 * Pbb
+        Fcc = k3 * (n[A]^2 * Paa + 2*n[A]*n[B]*Pab
+            + n[B]^2 * Pbb + w*(2*(n[A]*Pa + n[B]*Pb) + w*P1))
 
-        Faaa = k1 * Paaa; Fbbb = k1 * Pbbb
-        Fccc = -k4 * (n[A]^3*Paaa + 3*n[A]^2*n[B]*Paab 
+        Faaa = k1 * Paaa
+        Fbbb = k1 * Pbbb
+        Fccc = -k4 * (n[A]^3*Paaa + 3*n[A]^2*n[B]*Paab
             + 3*n[A]*n[B]^2*Pabb + n[B]^3*Pbbb
             + 3*w*(n[A]^2*Paa + 2*n[A]*n[B]*Pab + n[B]^2*Pbb)
             + w^2*(3*(n[A]*Pa + n[B]*Pb) + w*P1))
 
-        Faab = k1 * Paab;
+        Faab = k1 * Paab
         Fbbc = -k2 * (n[A]*Pabb + n[B]*Pbbb + w*Pbb)
         Fcca = k3 * (n[A]^2*Paaa + 2*n[A]*n[B]*Paab + n[B]^2*Pabb
             + w*(2*(n[A]*Paa + n[B]*Pab) + w*Pa))
-       
+
         if A==1
-            T1 += n.*Point{3, Float64}(Faa, Fbb, Fcc) 
-            T2 += n.*Point{3, Float64}(Faaa, Fbbb, Fccc) 
-            TP += n.*Point{3, Float64}(Faab, Fbbc, Fcca) 
-        elseif A==2 
-            T1 += n.*Point{3, Float64}(Fcc, Faa, Fbb) 
-            T2 += n.*Point{3, Float64}(Fccc, Faaa, Fbbb)
-            TP += n.*Point{3, Float64}(Fcca, Faab, Fbbc)
+            T1 += n .* Point{3,Float64}(Faa, Fbb, Fcc)
+            T2 += n .* Point{3,Float64}(Faaa, Fbbb, Fccc)
+            TP += n .* Point{3,Float64}(Faab, Fbbc, Fcca)
+        elseif A==2
+            T1 += n .* Point{3,Float64}(Fcc, Faa, Fbb)
+            T2 += n .* Point{3,Float64}(Fccc, Faaa, Fbbb)
+            TP += n .* Point{3,Float64}(Fcca, Faab, Fbbc)
         else # A==3  
-            T1 += n.*Point{3, Float64}(Fbb, Fcc, Faa) 
-            T2 += n.*Point{3, Float64}(Fbbb, Fccc, Faaa) 
-            TP += n.*Point{3, Float64}(Fbbc, Fcca, Faab) 
+            T1 += n .* Point{3,Float64}(Fbb, Fcc, Faa)
+            T2 += n .* Point{3,Float64}(Fbbb, Fccc, Faaa)
+            TP += n .* Point{3,Float64}(Fbbc, Fcca, Faab)
         end
-        
+
         T0 += n[1] * (A == 1 ? Fa : (B == 1 ? Fb : Fc)) # T0 += f->norm[X] * ((A == X) ? Fa : ((B == X) ? Fb : Fc));  
     end
-    
+
     T1 /= 2 # T1[X] /= 2; T1[Y] /= 2; T1[Z] /= 2;
     T2 /= 3 # T2[X] /= 3; T2[Y] /= 3; T2[Z] /= 3;
     TP /= 2 # TP[X] /= 2; TP[Y] /= 2; TP[Z] /= 2;
-    
+
     mass = density * T0
 
     # compute center of mass 
-    r = Point{3, TV}(T1 / T0)  # r[X] = T1[X] / T0; r[Y] = T1[Y] / T0; r[Z] = T1[Z] / T0;
+    r = Point{3,TV}(T1 / T0)  # r[X] = T1[X] / T0; r[Y] = T1[Y] / T0; r[Z] = T1[Z] / T0;
 
     # compute inertia tensor
     J = zeros(TV, 3, 3)
@@ -11689,54 +11723,54 @@ function surface_mass_properties(F::Union{Vector{NgonFace{N,TF}}, Vector{NgonFac
     return r, mass, T0, T1, T2, TP, J
 end
 
-function surface_centre_mass(F::Vector{TriangleFace{TF}}, V::Vector{Point{ND,TV}}) where TF<:Integer where ND where TV<:Real    
-    vg_w = Point{3, TV}(0, 0, 0)
-    vol = TV(0)    
-    for f in F 
+function surface_centre_mass(F::Vector{TriangleFace{TF}}, V::Vector{Point{ND,TV}}) where TF<:Integer where ND where TV<:Real
+    vg_w = Point{3,TV}(0, 0, 0)
+    vol = TV(0)
+    for f in F
         vf = V[collect(f)] # Current face points        
         vol_i = (dot(vf[1], cross(vf[2], vf[3])))/6 # Current tet volume
         vc = sum(vf)/4 # tetrehedron centre, note the 4th point is the origin
         vg_w += vol_i*vc # Contribution to centre of mass 
         vol += vol_i # Increment volume
     end
-    return vg_w./vol
+    return vg_w ./ vol
 end
 
-function surface_centre_mass(F::Union{Vector{NgonFace{N,TF}}, Vector{NgonFace{M, Int} where M}}, V::Vector{Point{ND,TV}}) where N where TF<:Integer where ND where TV<:Real               
+function surface_centre_mass(F::Union{Vector{NgonFace{N,TF}},Vector{NgonFace{M,Int} where M}}, V::Vector{Point{ND,TV}}) where N where TF<:Integer where ND where TV<:Real
     r, _, _, _, _, _, _, = surface_mass_properties(F, V)
     return r
 end
 
-function basis2rot(e1::Union{Vec{3, T}, Point{3, T}}, e2::Union{Vec{3, T}, Point{3, T}}, e3::Union{Vec{3, T}, Point{3, T}}) where T<:Real
+function basis2rot(e1::Union{Vec{3,T},Point{3,T}}, e2::Union{Vec{3,T},Point{3,T}}, e3::Union{Vec{3,T},Point{3,T}}) where T<:Real
     return RotMatrix3{T}([e1 e2 e3])
 end
 
-function central_tangent(V::Union{Vector{Point{3, T}}, Vector{Vec{3, T}}}; tol_level::T=T(100)*eps(T)) where T<:AbstractFloat
+function central_tangent(V::Union{Vector{Point{3,T}},Vector{Vec{3,T}}}; tol_level::T=T(100)*eps(T)) where T<:AbstractFloat
     n = length(V)
     @assert n >= 2 "Curve must contain at least 2 points."
-    
-    e1 = Vector{Vec{3, T}}(undef, n)
+
+    e1 = Vector{Vec{3,T}}(undef, n)
 
     # First segment unit direction    
-    n_f = normalize(Vec{3, T}(V[2] - V[1])) # Forward diff 
-    e1[1] = n_f 
-    @inbounds for i in 2:(n - 1)
+    n_f = normalize(Vec{3,T}(V[2] - V[1])) # Forward diff 
+    e1[1] = n_f
+    @inbounds for i in 2:(n-1)
         n_b = n_f # Existing forward is current backward diff
-        dv_f = Vec{3, T}(V[i+1] - V[i]) # Unnormalised forward diff 
+        dv_f = Vec{3,T}(V[i+1] - V[i]) # Unnormalised forward diff 
         m_f = norm(dv_f) # Magnitude of forward diff        
         if m_f < tol_level
             n_f = n_b # Too small so keep current backward diff 
-        else 
+        else
             n_f = dv_f / m_f # Fine to use normalised forward diff 
         end
 
         c = n_b + n_f # Central diff bisector, /2 not needed as it will be normalised
         m_b = norm(c) # Magnitude of central diff
         if m_b < tol_level # Too small so keep current forward diff 
-            e1[i] = n_f 
+            e1[i] = n_f
         else # Fine to use normalised central diff 
             e1[i] = c / m_b
-        end        
+        end
     end
     e1[end] = n_f # Keep backward for end (current n_f)
     return e1
@@ -11798,12 +11832,12 @@ function rmf(V::Vector{Point{3,T}}; spline_order::Int=4, L=nothing, tol_level::T
     return e1, e2, e3
 end
 
-function sweep(V::Vector{Point{3, TV}}, Vc::Vector{Point{3, TV1}}; L=curve_length(V), face_type=:quad, twist_angle=TV(0), close_loop=true, twist_factor=range(TV(0), TV(1), length(V)), spline_order=4) where TV<:AbstractFloat where TV1<:AbstractFloat
+function sweep(V::Vector{Point{3,TV}}, Vc::Vector{Point{3,TV1}}; L=curve_length(V), face_type=:quad, twist_angle=TV(0), close_loop=true, twist_factor=range(TV(0), TV(1), length(V)), spline_order=4) where TV<:AbstractFloat where TV1<:AbstractFloat
     e1, e2, e3 = rmf(V; spline_order=spline_order, L=L) # Curve frames           
     Q = basis2rot(e1[1], e2[1], e3[1])
     Vc1 = [Q'*(v-V[1]) for v in Vc]
-    VC = Vector{Point{3, TV}}()     
-    for i in eachindex(V)        
+    VC = Vector{Point{3,TV}}()
+    for i in eachindex(V)
         if twist_factor[i]>eps(TV)
             Q_twist = AngleAxis(twist_angle*twist_factor[i], e1[i][1], e1[i][2], e1[i][3])
             Q = Q_twist*basis2rot(e1[i], e2[i], e3[i])
@@ -11811,9 +11845,9 @@ function sweep(V::Vector{Point{3, TV}}, Vc::Vector{Point{3, TV1}}; L=curve_lengt
             Q = basis2rot(e1[i], e2[i], e3[i])
         end
         Vcr = [Q*v for v in Vc1]
-        append!(VC, Vcr.+V[i])        
+        append!(VC, Vcr .+ V[i])
     end
-    FC = grid2surf(VC, length(V); face_type=face_type, periodicity=(close_loop,false))
+    FC = grid2surf(VC, length(V); face_type=face_type, periodicity=(close_loop, false))
     return FC, VC
 end
 
@@ -11825,30 +11859,30 @@ function fixsweepbuckle(VC, V, nc; spline_order=4)
         indCurve = collect(i:nc:m) # Current allong sweep direction curve                 
         indCurvePre = deepcopy(indCurve)
         indGuideCurve = collect(1:mc)
-        while true 
-            indDelete = Vector{Int}()   
-            for j in 1:length(indCurve)-1
-                e = indCurve[j:j+1] # Current edge             
-                vec_e  = VC[e[2]]-VC[e[1]]
-                vec_ec = V[indGuideCurve[j+1]]-V[indGuideCurve[j]]                
-                if dot(vec_e, vec_ec)<0.0                    
+        while true
+            indDelete = Vector{Int}()
+            for j in 1:(length(indCurve)-1)
+                e = indCurve[j:(j+1)] # Current edge             
+                vec_e = VC[e[2]]-VC[e[1]]
+                vec_ec = V[indGuideCurve[j+1]]-V[indGuideCurve[j]]
+                if dot(vec_e, vec_ec)<0.0
                     push!(indDelete, j)
-                    push!(indDelete, j+1)                                    
+                    push!(indDelete, j+1)
                 end
             end
             if !isempty(indDelete)
-                unique!(indDelete)                        
+                unique!(indDelete)
                 deleteat!(indCurve, indDelete)
                 deleteat!(indGuideCurve, indDelete)
-            else 
+            else
                 break
             end
         end
-        if length(indCurve)<length(indCurvePre)            
-            VCn[indCurvePre] = evenly_sample(VCn[indCurve], length(indCurvePre); spline_order=spline_order, close_loop=false)         
+        if length(indCurve)<length(indCurvePre)
+            VCn[indCurvePre] = evenly_sample(VCn[indCurve], length(indCurvePre); spline_order=spline_order, close_loop=false)
         else
             VCn[indCurve] = evenly_sample(VCn[indCurve], length(indCurve); spline_order=spline_order, close_loop=false)
-        end            
+        end
     end
     return VCn
 end
