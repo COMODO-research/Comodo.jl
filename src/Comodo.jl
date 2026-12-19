@@ -10,7 +10,7 @@ module Comodo
     using BSplineKit: BSplineOrder, BSplineKit
     using DelaunayTriangulation: triangulate, each_solid_triangle, get_points, DelaunayTriangulation
     using GLMakie: Slider, Axis3, Figure, LScene, Keyboard, events, record, set_close_to!, wireframe!, FastShading, poly!, wireframe!, GLMakie
-    using LinearAlgebra: cross, norm, dot, eigen, svd, det, LinearAlgebra
+    using LinearAlgebra: cross, norm, dot, eigen, svd, det, normalize, LinearAlgebra
     using GeometryBasics: LineFace, Point, NgonFace, 
                         OffsetInteger, AbstractPoint, Vec, 
                         QuadFace, TriangleFace, faces, 
@@ -98,7 +98,8 @@ module Comodo
     export wsdf, cutends, subedge, meshgeodesic, spiralpoints_sphere, spiralpoints_disc    
     export hextube, tettube, tetgen_tube, ngon6_tri6, tri6_ngon6, ngon8_quad8, quad8_ngon8
     export fitplane, hexhemisphere, torus, inmesh_voxels, unused_indices
-    export getcontours
+    export getcontours, import_obj_geom, surface_mass_properties, surface_centre_mass
+    export basis2rot, central_tangent, rmf, sweep, fixsweepbuckle
 end # module
 
 #= 

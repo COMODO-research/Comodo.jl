@@ -7,7 +7,7 @@ using Printf
 
 GLMakie.closeall()
 
-for testCase  in 1:6
+for testCase  in 1:7
     if testCase == 1
         r = 10.0
         F, V = geosphere(5,r) 
@@ -54,12 +54,23 @@ for testCase  in 1:6
         fileName_mesh = joinpath(comododir(),"assets","stl","stanford_bunny_low.stl")
         M = load(fileName_mesh)
         F = tofaces(faces(M))
-        V = topoints(coordinates(M))
+        V = topoints(GeometryBasics.coordinates(M))
         F, V, _, _ = mergevertices(F, V)
         z = [v[3] for v ∈ V]
         indStart = findmax(z)[2]   
         d, dd, _ = distmarch(F, V, [indStart]) # Compute distances marched from start 
         _, indEnd = findmax(d)
+        con_V2V = con_vertex_vertex_f(F, V) 
+    elseif testCase == 7         
+        r1 = 3.0
+        r2 = 5.0
+        n1 = 16
+        n2 = 51 # Use an uneven number for :tri and :tri_even if a homogeneous result is needed
+        face_type = :quad
+        F, V = torus(r1, r2, n1, n2; face_type=face_type)
+        X = [v[1] for v in V]
+        indStart = argmin(X)
+        indEnd = argmax(X)
         con_V2V = con_vertex_vertex_f(F, V) 
     end   
 

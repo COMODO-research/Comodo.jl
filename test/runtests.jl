@@ -3751,8 +3751,7 @@ end
         for output_type = [:full, :above, :below]
             for n in N # For each cutting plane normal                
                 Fn, Vn, Cn, En = trisurfslice(F, V, n, p; output_type=output_type, snapTolerance=snapTolerance)
-                An = sum(facearea(Fn, Vn))
-                println(An)
+                An = sum(facearea(Fn, Vn))                
                 if output_type == :full
                     @test isapprox(An, A, atol=eps_level)
                 else
@@ -10208,8 +10207,7 @@ end
     @test isapprox(mean(rVN), r-1.0, atol=0.1)
 
     face_type_set = (:forwardslash, :backslash, :tri_even)
-    for face_type in face_type_set
-        println(face_type)
+    for face_type in face_type_set        
         F, V = cylinder(r, h, nr, nh; direction=:positive, face_type=face_type, face_orientation=:outward)
         z = [v[3] for v in V]
         rV = [norm(v[1:2]) for v in V]
@@ -10944,6 +10942,335 @@ end
 
     @test length(Pc)==1 
     @test all(isapprox.(R, level, atol=eps_tol))
+end
+
+##
+@testset "surface_mass_properties" verbose = true begin
+    eps_level = 1e-3    
+    for testCase = 1:6
+        if testCase==1 # Cube 
+            # Mirtich et al. cube quadrilateral faces 
+            F, V = cube(20*(3/(2*sqrt(3))))            
+            T0_true = 8000.0
+            T1_true = Point{3, Float64}(0.0, 0.0, 0.0)
+            T2_true = (266666.0+2/3) .* Point{3, Float64}(1.0, 1.0, 1.0)
+            TP_true = Point{3, Float64}(0.0, 0.0, 0.0)
+            r_true = Point{3, Float64}(0.0, 0.0, 0.0)
+            J_true = [533333.0+1/3 0.0 0.0; 0.0 533333.0+1/3 0.0; 0.0 0.0 533333.0+1/3]
+        elseif testCase==2 # Cube 
+            # Mirtich et al. cube triangular faces 
+            F, V = cube(20*(3/(2*sqrt(3))))
+            F = quad2tri(F, V)
+            T0_true = 8000.0
+            T1_true = Point{3, Float64}(0.0, 0.0, 0.0)
+            T2_true = (266666.0+2/3) .* Point{3, Float64}(1.0, 1.0, 1.0)
+            TP_true = Point{3, Float64}(0.0, 0.0, 0.0)
+            r_true = Point{3, Float64}(0.0, 0.0, 0.0)
+            J_true = [533333.0+1/3 0.0 0.0; 0.0 533333.0+1/3 0.0; 0.0 0.0 533333.0+1/3]
+        elseif testCase==3 # tetrahedron
+            # Mirtich et al. tetrahedron example
+            V = [Point{3, Float64}(0.0, 0.0, 0.0), 
+                 Point{3, Float64}(5.0, 0.0, 0.0), 
+                 Point{3, Float64}(0.0, 4.0, 0.0), 
+                 Point{3, Float64}(0.0, 0.0, 3.0), ]
+            F = [TriangleFace{Int}(3, 2, 1), 
+                 TriangleFace{Int}(1, 2, 4), 
+                 TriangleFace{Int}(2, 3, 4), 
+                 TriangleFace{Int}(3, 1, 4)]         
+            T0_true = 10.0
+            T1_true = Point{3, Float64}(12.5, 10.0, 7.5)
+            T2_true = Point{3, Float64}(25.0, 16.0, 9.0)
+            TP_true = Point{3, Float64}(10.0, 6.0, 7.5)
+            r_true = Point{3, Float64}(1.25, 1.0, 0.75)
+            J_true = [9.37500000000002 2.5 1.8749999999999956; 2.5 12.75 1.5; 1.8749999999999956 1.5 15.375]
+        elseif testCase==4 # unit sphere triangulation        
+            r = 1.0 # radius
+            n = 6 # Number of refinement iterations
+            F, V = geosphere(n, r)            
+            T0_true = 4/3*π
+            T1_true = Point{3, Float64}(0.0, 0.0, 0.0)
+            T2_true = (4/15*π) .* Point{3, Float64}(1.0, 1.0, 1.0)
+            TP_true = Point{3, Float64}(0.0, 0.0, 0.0)
+            r_true = Point{3, Float64}(0.0, 0.0, 0.0)      
+            J_true = [8/15*π 0.0 0.0; 0.0 8/15*π 0.0; 0.0 0.0 8/15*π]      
+        elseif testCase==5 # unit sphere quadrangulation 
+            r = 1.0 # radius
+            pointSpacing = r/50.0 # Point spacing
+            F, V = quadsphere(r, pointSpacing) 
+            V = [v./norm(v) for v in V]
+            T0_true = 4/3*π
+            T1_true = Point{3, Float64}(0.0, 0.0, 0.0)
+            T2_true = (4/15*π) .* Point{3, Float64}(1.0, 1.0, 1.0)
+            TP_true = Point{3, Float64}(0.0, 0.0, 0.0)
+            r_true = Point{3, Float64}(0.0, 0.0, 0.0)
+            J_true = [8/15*π 0.0 0.0; 0.0 8/15*π 0.0; 0.0 0.0 8/15*π]      
+        elseif testCase==6 # unit sphere Buckminster-Fuller dome
+            r = 1.0 # radius
+            n = 7 # Number of refinement iterations
+            F, V = geosphere(n, r)
+            F, V = meshdual(F, V)
+            V = [v./norm(v) for v in V]
+            T0_true = 4/3*π
+            T1_true = Point{3, Float64}(0.0, 0.0, 0.0)
+            T2_true = (4/15*π) .* Point{3, Float64}(1.0, 1.0, 1.0)
+            TP_true = Point{3, Float64}(0.0, 0.0, 0.0)
+            r_true = Point{3, Float64}(0.0, 0.0, 0.0)
+            J_true = [8/15*π 0.0 0.0; 0.0 8/15*π 0.0; 0.0 0.0 8/15*π]      
+        end
+
+        ## Compute mass properties         
+        r, mass1, T0, T1, T2, TP, J =  surface_mass_properties(F,V)
+
+        # Check against known quantities, deviations are also due to discrete nature of meshes themselves        
+        @test isapprox(T0, T0_true, atol=eps_level)
+        @test isapprox(T1, T1_true, atol=eps_level)
+        @test isapprox(T2, T2_true, atol=eps_level)
+        @test isapprox(TP, TP_true, atol=eps_level)        
+        @test isapprox(r, r_true, atol=eps_level)
+        @test isapprox(tr(J), tr(J_true), atol=eps_level*10)
+
+        # Check use of density
+        density = 3.1
+        r, mass2, T0, T1, T2, TP, J =  surface_mass_properties(F,V; density=density)
+        @test isapprox(mass2, density*mass1, atol=eps_level)
+
+        # Shift and check again 
+        p_shift = Point{3, Float64}(-25.6, 37.0, -42.0)
+        Vs = [v+p_shift for v in V]
+        r, mass1, T0, T1, T2, TP, J =  surface_mass_properties(F, Vs)
+        @test isapprox(r, r_true+p_shift, atol=eps_level)
+        @test isapprox(tr(J), tr(J_true), atol=eps_level*10)
+    end
+end
+
+@testset "surface_centre_mass" verbose = true begin
+    eps_level = 1e-6    
+    for testCase = 1:6
+        if testCase==1 # Cube 
+            # Mirtich et al. cube quadrilateral faces 
+            F, V = cube(20*(3/(2*sqrt(3))))            
+            r_true = Point{3, Float64}(0.0, 0.0, 0.0)
+        elseif testCase==2 # Cube 
+            # Mirtich et al. cube triangular faces 
+            F, V = cube(20*(3/(2*sqrt(3))))
+            F = quad2tri(F, V)
+            r_true = Point{3, Float64}(0.0, 0.0, 0.0)
+        elseif testCase==3 # tetrahedron
+            # Mirtich et al. tetrahedron example
+            V = [Point{3, Float64}(0.0, 0.0, 0.0), 
+                Point{3, Float64}(5.0, 0.0, 0.0), 
+                Point{3, Float64}(0.0, 4.0, 0.0), 
+                Point{3, Float64}(0.0, 0.0, 3.0), ]
+            F = [TriangleFace{Int}(3, 2, 1), 
+                TriangleFace{Int}(1, 2, 4), 
+                TriangleFace{Int}(2, 3, 4), 
+                TriangleFace{Int}(3, 1, 4)]        
+            r_true = Point{3, Float64}(1.25, 1.0, 0.75)            
+        elseif testCase==4 # unit sphere triangulation        
+            r = 1.0 # radius
+            n = 6 # Number of refinement iterations
+            F, V = geosphere(n, r)            
+            r_true = Point{3, Float64}(0.0, 0.0, 0.0)            
+        elseif testCase==5 # unit sphere quadrangulation 
+            r = 1.0 # radius
+            pointSpacing = r/50.0 # Point spacing
+            F, V = quadsphere(r, pointSpacing) 
+            V = [v./norm(v) for v in V]
+            r_true = Point{3, Float64}(0.0, 0.0, 0.0)                        
+        elseif testCase==6 # unit sphere Buckminster-Fuller dome
+            r = 1.0 # radius
+            n = 6 # Number of refinement iterations
+            F, V = geosphere(n, r)
+            F, V = meshdual(F, V)
+            V = [v./norm(v) for v in V]
+            r_true = Point{3, Float64}(0.0, 0.0, 0.0)                                    
+        end
+
+        ## Compute mass properties         
+        r =  surface_centre_mass(F,V)
+        @test isapprox(r, r_true, atol=eps_level)
+
+        # Test with shift 
+        p_shift = Point{3, Float64}(9.3, -23, 37.5)            
+        V = [v+p_shift for v in V]
+        r =  surface_centre_mass(F,V)
+        @test isapprox(r, r_true+p_shift, atol=eps_level)
+    end
+end
+
+##
+
+@testset "basis2rot" verbose = true begin
+    tol_level = eps(Float64)
+    β = π/6.0
+    e1 = Vec3(1.0, 0.0, 0.0)
+    e2 = Vec3(0.0,  cos(β), sin(β))
+    e3 = Vec3(0.0, -sin(β), cos(β))
+    Q = RotXYZ(β, 0.0, 0.0)
+
+    # Compute rotation matrix from basis vectors
+    R = basis2rot(e1, e2, e3)
+    @test isa(R, RotMatrix3{Float64})
+    @test isapprox(R, Q, atol=tol_level)    
+end
+
+@testset "rmf" verbose = true begin
+    @testset "Float32" begin
+        T = Float32
+        tol_level = 100*eps(T)
+
+        nc = 25 # Number of points on guide curve    
+        t = range(0.0, pi, nc)
+        ff = 3.0 # Frequency of second spiral
+        rb = 3.0 # Main spiral radius
+        rc = rb/2 # Minor spiral radius
+        r = [rb + rc*sin(ff*tt) for tt in t]
+        V = [Point{3, T}(r[i]*cos(t[i]), r[i]*sin(t[i]), t[i]+rc*cos(ff*t[i])) for i in eachindex(t)]
+        V = evenly_sample(V, nc)
+
+        # The following are optional input parameters 
+        spline_order=4
+        L = curve_length(V) # Curve length for parameterisation
+
+        # rmf 
+        e1, e2, e3 = rmf(V; spline_order=spline_order, L=L)
+
+        @test length(e1) == length(e2) == length(e3) == length(V)
+        @test typeof(e1) == typeof(e2) == typeof(e3) == Vector{Vec{3, T}} 
+        @test all([(dot(e1, e2)+dot(e2, e3)+dot(e3, e1))<tol_level for (e1, e2, e3) in zip(e1, e2, e3) ])
+    end
+
+    @testset "Float64" begin
+        T = Float64
+        tol_level = 100*eps(T)
+
+        nc = 25 # Number of points on guide curve    
+        t = range(0.0, pi, nc)
+        ff = 3.0 # Frequency of second spiral
+        rb = 3.0 # Main spiral radius
+        rc = rb/2 # Minor spiral radius
+        r = [rb + rc*sin(ff*tt) for tt in t]
+        V = [Point{3, T}(r[i]*cos(t[i]), r[i]*sin(t[i]), t[i]+rc*cos(ff*t[i])) for i in eachindex(t)]
+        V = evenly_sample(V, nc)
+
+        # The following are optional input parameters 
+        spline_order=4
+        L = curve_length(V) # Curve length for parameterisation
+
+        # rmf 
+        e1, e2, e3 = rmf(V; spline_order=spline_order, L=L)
+
+        @test length(e1) == length(e2) == length(e3) == length(V)
+        @test typeof(e1) == typeof(e2) == typeof(e3) == Vector{Vec{3, T}} 
+        @test all([(dot(e1, e2)+dot(e2, e3)+dot(e3, e1))<tol_level for (e1, e2, e3) in zip(e1, e2, e3) ])
+    end
+end
+
+@testset "sweep" verbose = true begin
+    eps_level = 1e-6
+    for TV in (Float64, Float32)
+        S = string(TV)
+        @testset "$S" verbose = true begin
+            # Define guide curve
+            nc = 25 # Number of points on guide curve
+            P = Vector{Point{3, TV}}(undef, 4)
+            P[1] = Point{3, TV}(0.0, 0.0, 0.0)
+            P[2] = Point{3, TV}(1.0, 0.0, 0.0)
+            P[3] = Point{3, TV}(1.0, 1.0, 0.0)
+            P[4] = Point{3, TV}(1.0, 1.0, 1.0)
+            Vc = nbezier(P, nc) # Get Bezier fit points
+            Vc = [vc .* 10 for vc in Vc]
+            Vc = evenly_sample(Vc, nc)
+
+            # Define section curves
+            np = 20 # Number of section points    
+            V1 = circlepoints(2.0, np; dir=:acw)
+            V1 = evenly_sample(V1, np)
+            Q = RotXYZ(0.0, 0.5*π, 0.0) # Define a rotation tensor using Euler angles
+            V1 = [Vc[1]+Q*v for v in V1] # Rotate the coordinates
+
+            @testset "quad" begin
+                F, V = sweep(Vc, V1; face_type=:quad, twist_angle=0.0, close_loop=true)
+                @test length(F) == (nc-1)*np
+                @test isa(F, Vector{QuadFace{Int}})
+                @test length(V) == nc*np
+                @test isa(V, Vector{Point{3, TV}})
+            end
+
+            @testset "tri" begin
+                F, V = sweep(Vc, V1; face_type=:tri, twist_angle=pi/3, close_loop=true)
+                @test length(F) == (nc-1)*np*2
+                @test isa(F, Vector{TriangleFace{Int}})
+                @test length(V) == nc*np
+                @test isa(V, Vector{Point{3, TV}})
+            end
+        end
+    end
+end
+
+##
+
+@testset "fixsweepbuckle" verbose = true begin
+    eps_level = 1e-6
+    for TV in (Float64, Float32)
+        S = string(TV)
+        @testset "$S" verbose = true begin
+            function makeKinkyCurve(r, n)
+                V = [Point{3, TV}(-10.0, 0.0, 0.0), Point{3, TV}(0.0, 10.0, 0.0), Point{3, TV}(10.0, 0.0, 0.0)]
+                V = filletcurve(V; rMax=r, n=50)
+                V = evenly_sample(V, n)
+            end
+
+            n = 25
+            r = 2.0
+            V = makeKinkyCurve(r, n)
+
+            e1, e2, e3 = rmf(V; e3_0=Vec{3, TV}(0.0, 0.0, 1.0))
+            Q = basis2rot(e1[1], e2[1], e3[1])
+
+            nc = 20
+            rc = 7.0
+            t = circlerange(nc)
+            Vc = [Point{3, TV}(0.0, rc*cos(t), rc*sin(t)) for t in t] # circlepoints(r, nc)
+            Vc = [V[1]+Q*v for v in Vc]
+
+            ##
+
+            FC, VC = sweep(V, Vc; spline_order=2)
+            CC = repeat(1:length(V), inner=length(Vc))
+
+            function issweepbuckled(VC, V, nc)
+                m = length(VC)
+                mc = length(V)
+                buckled_flag = false
+                for i in 1:nc # Start section point index    
+                    indCurve = collect(i:nc:m) # Current allong sweep direction curve                 
+                    indGuideCurve = collect(1:mc)
+                    if buckled_flag == true
+                        continue
+                    else                               
+                        for j in 1:length(indCurve)-1
+                            e = indCurve[j:j+1] # Current edge             
+                            vec_e  = VC[e[2]]-VC[e[1]]
+                            vec_ec = V[indGuideCurve[j+1]]-V[indGuideCurve[j]]                
+                            if dot(vec_e, vec_ec)<0.0     
+                                buckled_flag = true          
+                                return buckled_flag
+                            end
+                        end
+                    end        
+                end
+                return buckled_flag
+            end
+
+            VCn = fixsweepbuckle(VC, V, nc)
+
+            buckled_flag = issweepbuckled(VCn, V, nc)
+            @test buckled_flag==false
+            @test isa(VCn, Vector{Point{3, TV}})
+            @test length(VC) == length(VCn)
+        end
+    end
 end
 
 # # UNCOMMENT TO RUN ALL DEMOS ------------------------------------------------

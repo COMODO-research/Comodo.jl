@@ -30,57 +30,26 @@ for testCase = 1:3
         a = 3.0*π
         Vc = [GeometryBasics.Point{3, Float64}(r*cos(t),r*sin(t),12.0*(t/(a/2))) for t ∈ range(0,a,nc)]
 
+        e1, e2, e3 = rmf(Vc; e3_0=Vec3(0.0, 0.0, 1.0))
+        Q1 = basis2rot(e1[1], e2[1], e3[1])
+        Q2 = basis2rot(e1[end], e2[end], e3[end])
+
         # Define section curves
         np = 50 # Number of section points
 
         # Section 1
-        fn(t) = 3 + 0.25.*sin(3*t)
-        V1 = circlepoints(fn,np; dir=:cw)
+        fn1(t) = 3 + 0.25.*sin(3*t)
+        V1 = circlepoints(fn1, np; dir=:acw)
         V1 = evenly_sample(V1, np)
-        V1_ori = deepcopy(V1)
-
-        # Ensure section is orthogonal to guide curve
-        n3 = Vec3{Float64}(0.0,0.0,1.0)                       
-        n2 = Vec3{Float64}(0.0,1.0,0.0)   
-        n1 = normalizevector(cross(n2,n3))
-        S11 = mapreduce(permutedims,vcat,[n1,n2,n3])
-
-        n3 = normalizevector(normalizevector(Vc[2]-Vc[1]))                            
-        n1 = normalizevector(V1[1])
-        n2 = normalizevector(cross(n1,n3))
-        n1 = normalizevector(cross(n3,n2))
-        S12 = mapreduce(permutedims,vcat,[n1,n2,n3])
-
-        R = RotMatrix3{Float64}(S12\S11)
-        V1 = [R*v for v ∈ V1]
-        V1= [v .+ Vc[1] for v ∈ V1] 
+        Q = RotXYZ(0.0, 0.5*π, 0.0) # Define a rotation tensor using Euler angles
+        V1 = [Vc[1] + Q1*Q*v for v ∈ V1] # Rotate the coordinates
 
         # Section 2
-        fn(t) = 5 + 0.5*sin(5*t)
-        V2 = circlepoints(fn,np; dir=:cw)
+        fn2(t) = 5 + 0.75*sin(5*t)
+        V2 = circlepoints(fn2, np; dir=:acw)
         V2 = evenly_sample(V2, np)    
-        V2_ori = deepcopy(V2)
-
-        # Q1 = RotXYZ(0.5*π,0.0,0.0) # Define a rotation tensor using Euler angles
-        # Q2 = RotXYZ(0.0,-0.25*π,0.0) # Define a rotation tensor using Euler angles
-        # Q = Q2*Q1
-        # V2 = [Q*v for v ∈ V2] # Rotate the coordinates
-
-        # Ensure section is orthogonal to guide curve
-        n3 = Vec3{Float64}(0.0,0.0,1.0)                       
-        n2 = Vec3{Float64}(0.0,1.0,0.0)   
-        n1 = normalizevector(cross(n2,n3))
-        S21 = RotMatrix3{Float64}(mapreduce(permutedims,vcat,[n1,n2,n3]))
-
-        n3 = normalizevector(normalizevector(Vc[end]-Vc[end-1]))                            
-        n1 = normalizevector(Point{3,Float64}(Vc[end][1],Vc[end][2],0))
-        n2 = normalizevector(cross(n1,n3))
-        n1 = normalizevector(cross(n3,n2))
-        S22 = mapreduce(permutedims,vcat,[n1,n2,n3])
-
-        R = RotMatrix3{Float64}(S22\S21)    
-        V2 = [R*v for v ∈ V2] # Rotate the coordinates
-        V2 = [v .+ Vc[end] for v ∈ V2] 
+        Q = RotXYZ(0.0, 0.5*π, 0.0) # Define a rotation tensor using Euler angles
+        V2 = [Vc[end] + Q2*Q*v for v ∈ V2] # Rotate the coordinates
 
     #########
 

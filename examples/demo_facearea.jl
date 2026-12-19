@@ -30,7 +30,7 @@ for testCase = 1:6
 
         # Obtain mesh faces and vertices
         F = tofaces(faces(M))
-        V = topoints(coordinates(M))
+        V = topoints(GeometryBasics.coordinates(M))
         F,V,_ = mergevertices(F,V)    
     elseif testCase == 5 # Merged STL for single object
         # Loading a mesh
@@ -39,7 +39,7 @@ for testCase = 1:6
 
         # Obtain mesh faces and vertices
         F = tofaces(faces(M))
-        V = topoints(coordinates(M))
+        V = topoints(GeometryBasics.coordinates(M))
         F,V,_ = mergevertices(F,V)
     elseif testCase == 6
         # Loading a mesh
@@ -48,7 +48,7 @@ for testCase = 1:6
 
         # Obtain mesh faces and vertices
         F = tofaces(faces(M))
-        V = topoints(coordinates(M))
+        V = topoints(GeometryBasics.coordinates(M))
     end
 
     M = GeometryBasics.Mesh(V,F)

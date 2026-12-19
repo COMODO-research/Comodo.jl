@@ -69,7 +69,7 @@ for testCase = 1:6
         fileName_mesh = joinpath(comododir(),"assets","stl","stanford_bunny_low.stl")
         M = load(fileName_mesh)
         F1 = tofaces(faces(M))
-        V1 = [Point{3,Float64}(v) for v in topoints(coordinates(M))]            
+        V1 = [Point{3,Float64}(v) for v in topoints(GeometryBasics.coordinates(M))]            
         F1,V1,ind1,ind2 = mergevertices(F1,V1; roundVertices=true)
 
         v_hole = Point{3,Float64}(10.0,-15.0,-25.0)
@@ -97,7 +97,7 @@ for testCase = 1:6
         fileName_mesh = joinpath(comododir(),"assets","stl","stanford_bunny_low.stl")
         M = load(fileName_mesh)
         F1 = tofaces(faces(M))
-        V1 = [Point{3,Float64}(v) for v in topoints(coordinates(M))]            
+        V1 = [Point{3,Float64}(v) for v in topoints(GeometryBasics.coordinates(M))]            
         F1,V1,ind1,ind2 = mergevertices(F1,V1; roundVertices=true)    
         vol1 = mean(edgelengths(F1,V1))^3 / (6.0*sqrt(2.0))
 
@@ -137,7 +137,7 @@ for testCase = 1:6
         fileName_mesh = joinpath(comododir(),"assets","stl","stanford_bunny_low.stl")
         M = load(fileName_mesh)
         F1 = tofaces(faces(M))
-        V1 = [Point{3,Float64}(v) for v in topoints(coordinates(M))]            
+        V1 = [Point{3,Float64}(v) for v in topoints(GeometryBasics.coordinates(M))]            
         F1,V1,ind1,ind2 = mergevertices(F1,V1; roundVertices=true)    
         vol1 = mean(edgelengths(F1,V1))^3 / (6.0*sqrt(2.0))
 
