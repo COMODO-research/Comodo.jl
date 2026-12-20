@@ -862,6 +862,15 @@ end
         @test E == LineFace{Int}[[1, 2], [6, 5], [2, 3], [5, 4], [3, 4], [4, 3], [4, 1], [3, 6]]
     end
 
+    @testset "Mixed mesh" begin
+        F1, V1 = cube(1.0)
+        F2, V2 = tetrahedron(1.0)
+        F = [F1; [f .+ length(V1) for f in F2]]
+        V = [V1; V2]
+        E = meshedges(F)
+        @test E == LineFace{Int64}[LineFace{Int64}(1, 2), LineFace{Int64}(2, 3), LineFace{Int64}(3, 4), LineFace{Int64}(4, 1), LineFace{Int64}(8, 7), LineFace{Int64}(7, 6), LineFace{Int64}(6, 5), LineFace{Int64}(5, 8), LineFace{Int64}(8, 5), LineFace{Int64}(5, 1), LineFace{Int64}(1, 4), LineFace{Int64}(4, 8), LineFace{Int64}(6, 7), LineFace{Int64}(7, 3), LineFace{Int64}(3, 2), LineFace{Int64}(2, 6), LineFace{Int64}(7, 8), LineFace{Int64}(8, 4), LineFace{Int64}(4, 3), LineFace{Int64}(3, 7), LineFace{Int64}(5, 6), LineFace{Int64}(6, 2), LineFace{Int64}(2, 1), LineFace{Int64}(1, 5), LineFace{Int64}(9, 10), LineFace{Int64}(10, 11), LineFace{Int64}(11, 9), LineFace{Int64}(12, 10), LineFace{Int64}(10, 9), LineFace{Int64}(9, 12), LineFace{Int64}(12, 11), LineFace{Int64}(11, 10), LineFace{Int64}(10, 12), LineFace{Int64}(12, 9), LineFace{Int64}(9, 11), LineFace{Int64}(11, 12)]
+    end
+
     @testset "Mesh" begin
         F, V = cube(1.0)
         M = GeometryBasics.Mesh(V, F)
@@ -4063,6 +4072,16 @@ end
         r = pointspacingmean(F, V)
         @test isapprox(r, mean(norm.(diff(V, dims=1))), atol=eps_level)
     end
+
+    @testset "Mixed mesh" begin
+        F1, V1 = cube(sqrt(3)/2)
+        F2, V2 = tetrahedron(sqrt(3)/2)
+        F = [F1; [f .+ length(V1) for f in F2]]
+        V = [V1; V2]
+        r = pointspacingmean(F, V)
+        @test isapprox(r, 1.1380711874576985, atol=eps_level)
+    end
+
 end
 
 @testset "pointspacingmin" verbose = true begin
@@ -4766,6 +4785,21 @@ end
         @test length(Fn) == length(F)
         @test length(Vn) == sum([length(f) for f in F])
         @test Vn[ind] == Point{3,Float64}[[-0.5773502691896258, -0.5773502691896258, -0.5773502691896258], [-0.5773502691896258, -0.5773502691896258, 0.5773502691896258], [0.5773502691896258, -0.5773502691896258, 0.5773502691896258], [0.0, 0.0, 1.0], [0.0, 0.0, 1.0]]
+    end
+
+    @testset "Mixed mesh with scale factor" begin
+        F1, V1 = cube(1.0)
+        F2, V2 = tetrahedron(1.0)
+        F = [F1; [f .+ length(V1) for f in F2]]
+        V = [V1; V2]
+        Fn, Vn = separate_vertices(F, V; scaleFactor=2.0)
+
+        ind = round.(Int, range(1, length(Vn), 5))
+        @test Vn isa Vector{Point3{Float64}}
+        @test typeof(Fn) == typeof(F)
+        @test length(Fn) == length(F)
+        @test length(Vn) == sum([length(f) for f in F])
+        @test Vn[ind] == Point{3, Float64}[[-1.1547005383792517, -1.1547005383792517, -0.5773502691896258], [-1.1547005383792517, -0.5773502691896258, 1.1547005383792517], [0.5773502691896258, -1.1547005383792517, 1.1547005383792517], [0.0, 0.3142696805273545, 1.8888888888888888], [0.27216552697590873, -0.15713484026367724, 1.8888888888888888]]
     end
 
     @testset "Mesh" begin
@@ -10279,6 +10313,20 @@ end
         @test isapprox(minimum(z), -h/2.0, atol=eps_level)
         @test isapprox(mean(rV), r, atol=eps_level)
 
+        # Point spacing based, nh=0
+        F, V, C = tricylinder(r, h, pointSpacing_set[i]; nh=0, face_type=face_type_set[i])
+        F_side = F[C .== 3]
+        indSide = elements2indices(F_side)
+        nr = round(Int, length(indSide)/nh)
+        # @test length(F_side) == 2*nr*(nh-1)
+
+        z = [v[3] for v in V]
+        rV = [norm(v[1:2]) for v in V[indSide]]
+        @test isa(F, Vector{TriangleFace{Int}})
+        @test isapprox(maximum(z), h/2.0, atol=eps_level)
+        @test isapprox(minimum(z), -h/2.0, atol=eps_level)
+        @test isapprox(mean(rV), r, atol=eps_level)
+
         @test_throws Exception tricylinder(r, h, n_set[i]; nh=0, face_type=:wrong)
         @test_throws Exception tricylinder(r, h, pointSpacing_set[i]; nh=0, face_type=:wrong)
     end
@@ -11208,8 +11256,6 @@ end
     end
 end
 
-##
-
 @testset "fixsweepbuckle" verbose = true begin
     eps_level = 1e-6
     for TV in (Float64, Float32)
@@ -11270,6 +11316,29 @@ end
             @test isa(VCn, Vector{Point{3, TV}})
             @test length(VC) == length(VCn)
         end
+    end
+end
+
+@testset "import_obj_geom" verbose = true begin
+    for testCase = 1:3
+        if testCase == 1    
+            fileName_mesh = joinpath(comododir(), "assets", "obj", "spot_control_mesh.obj")  
+            faces_type = Vector{NgonFace{m, Int} where m}
+        elseif testCase == 2
+            fileName_mesh = joinpath(comododir(), "assets", "obj", "spot_triangulated.obj")
+            faces_type = Vector{TriangleFace{Int}}
+        elseif testCase == 3    
+            fileName_mesh = joinpath(comododir(), "assets", "obj", "spot_quadrangulated.obj")  
+            faces_type = Vector{QuadFace{Int}}          
+        end
+
+        ## Loading a mesh
+        F, V = import_obj_geom(fileName_mesh)
+        
+        # Check type 
+        @test isa(F, faces_type)
+        
+        @test isa(V, Vector{Point{3, Float64}})
     end
 end
 
