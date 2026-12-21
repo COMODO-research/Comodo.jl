@@ -29,7 +29,7 @@ for testCase = 1:2
     elseif testCase == 2 # Extruded prism/cylinder with nc points
         r = 1.0
         nc = 3
-        Vc = circlepoints(r,nc;dir=:cw)    
+        Vc = circlepoints(r,nc;dir=:acw)    
         d = norm(Vc[1]-Vc[2])        
         F,V = extrudecurve(Vc; extent=d, direction=:positive, num_steps=2, close_loop=true,face_type=:backslash)    
     end

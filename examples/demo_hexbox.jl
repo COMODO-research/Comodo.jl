@@ -12,7 +12,7 @@ pointSpacing = 0.5
 boxDim = [2.5,3.1,4] # Dimensionsions for the box in each direction
 boxEl = ceil.(Int,boxDim./pointSpacing) # Number of elements to use in each direction 
 
-E,V,F,Fb,CFb_type = hexbox(boxDim,boxEl)
+E,V,F,Fb,CFb_type = hexbox(boxDim,boxEl) # E,V,F,Fb,CFb_type = hexbox(Float64, boxDim,boxEl)
 
 # Visualisation
 cmap = Makie.Categorical(:Spectral) 

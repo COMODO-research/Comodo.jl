@@ -4,7 +4,7 @@ using Comodo.GeometryBasics
 
 # Creating faces and vertices for a rhombic dodecahedron
 w = 1.0 
-F, V = rhombicdodecahedron(w)
+F, V = rhombicdodecahedron(w) # F, V = rhombicdodecahedron(Float64, w)
 
 ## Visualize mesh
 GLMakie.closeall()

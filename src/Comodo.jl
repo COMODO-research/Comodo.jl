@@ -11,14 +11,11 @@ module Comodo
     using DelaunayTriangulation: triangulate, each_solid_triangle, get_points, DelaunayTriangulation
     using GLMakie: Slider, Axis3, Figure, LScene, Keyboard, events, record, set_close_to!, wireframe!, FastShading, poly!, wireframe!, GLMakie
     using LinearAlgebra: cross, norm, dot, eigen, svd, det, normalize, LinearAlgebra
-    using GeometryBasics: LineFace, Point, NgonFace, 
-                        OffsetInteger, AbstractPoint, Vec, 
-                        QuadFace, TriangleFace, faces, 
-                                                coordinates, Vec3, GeometryBasics
+    using GeometryBasics: LineFace, Point, NgonFace, OffsetInteger, AbstractPoint, Vec, QuadFace, TriangleFace, faces, coordinates, Vec3, GeometryBasics
     import SpecialFunctions
     using SpecialFunctions: erfinv
     using Distributions
-    using Contour
+    using Contour: contours, Contour
 
     include("functions.jl")
 

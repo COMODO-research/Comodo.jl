@@ -6,7 +6,7 @@ This demo shows the use of `tetrahedron` to generate the faces and vertices of a
 =#
 
 r = 1.0
-F, V = tetrahedron(r)
+F, V = tetrahedron(r) # F, V = tetrahedron(Float64, r)
 C = collect(1:length(F))
 
 # Visualisation

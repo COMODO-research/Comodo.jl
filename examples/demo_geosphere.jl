@@ -21,7 +21,7 @@ F3,V3 = geosphere(n3,r; method=method3)
 
 n4 = 3 # Number of refinement iterations
 method4 = :Loop
-F4,V4 = geosphere(n4,r; method=method4)
+F4,V4 = geosphere(Float32, n4,r; method=method4)
 
 #Visualize mesh
 GLMakie.closeall()

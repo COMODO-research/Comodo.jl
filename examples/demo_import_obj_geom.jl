@@ -15,8 +15,8 @@ for testCase = 1:3
     end
 
     ## Loading a mesh
-    F, V = import_obj_geom(fileName_mesh)
-    
+    F, V = import_obj_geom(fileName_mesh) #import_obj_geom(Float64, fileName_mesh)
+
     ## Visualize mesh
     TF = typeof(F)
     title_text = "OBJ import, face types: $TF"

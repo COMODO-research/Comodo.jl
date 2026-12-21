@@ -174,6 +174,7 @@ struct Grid3D{T,X,Y,Z} <: AbstractVector{Point{3,T}}
         return new{T,X,Y,Z}(x, y, z)
     end
 end
+
 Base.length(g::Grid3D) = length(g.x) * length(g.y) * length(g.z)
 Base.size(g::Grid3D) = (length(g),)
 function Base.getindex(g::Grid3D{T}, i::Int) where {T}
@@ -333,7 +334,6 @@ vector or a range.
 1. [David T. Sandwell, _Biharmonic spline interpolation of GEOS-3 and SEASAT altimeter data_, Geophysical Research Letters, 2, 139-142, 1987. doi: 10.1029/GL014i002p00139](https://doi.org/10.1029/GL014i002p00139)
 """
 function interp_biharmonic_spline(x::Union{Vector{T},AbstractRange{T}}, y::Union{Vector{T},AbstractRange{T}}, xi::Union{Vector{T},AbstractRange{T}}; extrapolate_method=:linear, pad_data=:linear) where T<:Real
-
     # Pad data if needed
     if x isa AbstractRange
         xx = collect(x)
@@ -820,26 +820,25 @@ Creates an icosahedron mesh.
 Creates a GeometryBasics.Mesh for an icosahedron with radius `r`. The default 
 radius, when not supplied, is `1.0`. 
 """
-function icosahedron(r=1.0)
-
-    ϕ = Base.MathConstants.golden # (1.0+sqrt(5.0))/2.0, Golden ratio
-    s = r/sqrt(ϕ + 2.0)
+function icosahedron(::Type{T}, r::Real = one(T)) where {T<:AbstractFloat}
+    ϕ = T(Base.MathConstants.golden) # (1+sqrt(5))/2, Golden ratio
+    s = r/sqrt(ϕ + T(2))
     t = ϕ*s
 
     # Create vertices
-    V=Vector{Point{3,Float64}}(undef, 12)
-    V[1] = Point{3,Float64}(0.0, -s, -t)
-    V[2] = Point{3,Float64}(0.0, -s, t)
-    V[3] = Point{3,Float64}(0.0, s, t)
-    V[4] = Point{3,Float64}(0.0, s, -t)
-    V[5] = Point{3,Float64}(-s, -t, 0.0)
-    V[6] = Point{3,Float64}(-s, t, 0.0)
-    V[7] = Point{3,Float64}(s, t, 0.0)
-    V[8] = Point{3,Float64}(s, -t, 0.0)
-    V[9] = Point{3,Float64}(-t, 0.0, -s)
-    V[10] = Point{3,Float64}(t, 0.0, -s)
-    V[11] = Point{3,Float64}(t, 0.0, s)
-    V[12] = Point{3,Float64}(-t, 0.0, s)
+    V=Vector{Point{3,T}}(undef, 12)
+    V[1] = Point{3,T}(0, -s, -t)
+    V[2] = Point{3,T}(0, -s, t)
+    V[3] = Point{3,T}(0, s, t)
+    V[4] = Point{3,T}(0, s, -t)
+    V[5] = Point{3,T}(-s, -t, 0)
+    V[6] = Point{3,T}(-s, t, 0)
+    V[7] = Point{3,T}(s, t, 0)
+    V[8] = Point{3,T}(s, -t, 0)
+    V[9] = Point{3,T}(-t, 0, -s)
+    V[10] = Point{3,T}(t, 0, -s)
+    V[11] = Point{3,T}(t, 0, s)
+    V[12] = Point{3,T}(-t, 0, s)
 
     # Create faces
     F = Vector{TriangleFace{Int}}(undef, 20)
@@ -863,8 +862,11 @@ function icosahedron(r=1.0)
     F[18] = TriangleFace{Int}(7, 6, 3)
     F[19] = TriangleFace{Int}(6, 7, 4)
     F[20] = TriangleFace{Int}(6, 4, 9)
-
     return F, V
+end
+
+function icosahedron(r=1.0)
+    return icosahedron(Float64, r)
 end
 
 """
@@ -877,16 +879,16 @@ Creates an octahedron mesh.
 Creates a GeometryBasics.Mesh for an octahedron with radius `r`. The default 
 radius, when not supplied, is `1.0`. 
 """
-function octahedron(r=1.0)
+function octahedron(::Type{T}, r::Real = one(T)) where {T<:AbstractFloat}
     # Create vertices    
-    s = r/sqrt(2.0)
-    V=Vector{Point{3,Float64}}(undef, 6)
-    V[1] = Point{3,Float64}(-s, -s, 0.0)
-    V[2] = Point{3,Float64}(s, -s, 0.0)
-    V[3] = Point{3,Float64}(s, s, 0.0)
-    V[4] = Point{3,Float64}(-s, s, 0.0)
-    V[5] = Point{3,Float64}(0.0, 0.0, -r)
-    V[6] = Point{3,Float64}(0.0, 0.0, r)
+    s = r/sqrt(T(2))
+    V=Vector{Point{3,T}}(undef, 6)
+    V[1] = Point{3,T}(-s, -s, 0.0)
+    V[2] = Point{3,T}(s, -s, 0.0)
+    V[3] = Point{3,T}(s, s, 0.0)
+    V[4] = Point{3,T}(-s, s, 0.0)
+    V[5] = Point{3,T}(0.0, 0.0, -r)
+    V[6] = Point{3,T}(0.0, 0.0, r)
 
     # Create faces
     F = Vector{TriangleFace{Int}}(undef, 8)
@@ -898,8 +900,11 @@ function octahedron(r=1.0)
     F[6] = TriangleFace{Int}(6, 2, 3)
     F[7] = TriangleFace{Int}(6, 3, 4)
     F[8] = TriangleFace{Int}(6, 4, 1)
-
     return F, V
+end
+
+function octahedron(r=1.0)
+    return octahedron(Float64, r)
 end
 
 """
@@ -912,37 +917,37 @@ Creates a dodecahedron mesh.
 Creates a GeometryBasics.Mesh for an dodecahedron with radius `r`. The default 
 radius, when not supplied, is `1.0`. 
 """
-function dodecahedron(r=1.0; h=1.0/Base.MathConstants.golden)
+function dodecahedron(::Type{T}, r::Real = one(T); h=one(T)/T(Base.MathConstants.golden)) where {T<:AbstractFloat}
     # Setting up coordinate parameters
     # The h-factor is for the general pyritohedron with 1/ϕ being default for a
     # regular dodecahedron.
 
-    s = r/sqrt(3.0) # Scaling factor
-    t = s * (1.0 + h)
-    w = s * (1.0 - h^2)
+    s = r/sqrt(T(3)) # Scaling factor
+    t = s * (1 + h)
+    w = s * (1 - h^2)
 
     # Create vertices    
-    V = Vector{Point{3,Float64}}(undef, 20)
-    V[1] = Point{3,Float64}(-s, -s, -s)
-    V[2] = Point{3,Float64}(s, -s, -s)
-    V[3] = Point{3,Float64}(s, s, -s)
-    V[4] = Point{3,Float64}(-s, s, -s)
-    V[5] = Point{3,Float64}(-s, -s, s)
-    V[6] = Point{3,Float64}(s, -s, s)
-    V[7] = Point{3,Float64}(s, s, s)
-    V[8] = Point{3,Float64}(-s, s, s)
-    V[9] = Point{3,Float64}(-w, 0.0, -t)
-    V[10] = Point{3,Float64}(w, 0.0, -t)
-    V[11] = Point{3,Float64}(-w, 0.0, t)
-    V[12] = Point{3,Float64}(w, 0.0, t)
-    V[13] = Point{3,Float64}(0.0, -t, -w)
-    V[14] = Point{3,Float64}(0.0, -t, w)
-    V[15] = Point{3,Float64}(t, w, 0.0)
-    V[16] = Point{3,Float64}(t, -w, 0.0)
-    V[17] = Point{3,Float64}(0.0, t, -w)
-    V[18] = Point{3,Float64}(0.0, t, w)
-    V[19] = Point{3,Float64}(-t, -w, 0.0)
-    V[20] = Point{3,Float64}(-t, w, 0.0)
+    V = Vector{Point{3,T}}(undef, 20)
+    V[1] = Point{3,T}(-s, -s, -s)
+    V[2] = Point{3,T}(s, -s, -s)
+    V[3] = Point{3,T}(s, s, -s)
+    V[4] = Point{3,T}(-s, s, -s)
+    V[5] = Point{3,T}(-s, -s, s)
+    V[6] = Point{3,T}(s, -s, s)
+    V[7] = Point{3,T}(s, s, s)
+    V[8] = Point{3,T}(-s, s, s)
+    V[9] = Point{3,T}(-w, 0.0, -t)
+    V[10] = Point{3,T}(w, 0.0, -t)
+    V[11] = Point{3,T}(-w, 0.0, t)
+    V[12] = Point{3,T}(w, 0.0, t)
+    V[13] = Point{3,T}(0.0, -t, -w)
+    V[14] = Point{3,T}(0.0, -t, w)
+    V[15] = Point{3,T}(t, w, 0.0)
+    V[16] = Point{3,T}(t, -w, 0.0)
+    V[17] = Point{3,T}(0.0, t, -w)
+    V[18] = Point{3,T}(0.0, t, w)
+    V[19] = Point{3,T}(-t, -w, 0.0)
+    V[20] = Point{3,T}(-t, w, 0.0)
 
     # Create faces
     F = Vector{NgonFace{5,Int}}(undef, 12)
@@ -962,6 +967,10 @@ function dodecahedron(r=1.0; h=1.0/Base.MathConstants.golden)
     return F, V
 end
 
+function dodecahedron(r=1.0; h=1.0/Float64(Base.MathConstants.golden))
+    return dodecahedron(Float64, r)
+end
+
 """
     cube(r=1.0)
 
@@ -972,19 +981,19 @@ Creates a cube mesh.
 Creates a GeometryBasics.Mesh for an cube with radius `r`. The default 
 radius, when not supplied, is `1.0`. 
 """
-function cube(r=1.0)
+function cube(::Type{T}, r::Real = one(T)) where {T<:AbstractFloat}
     # Create vertices       
-    s = r/sqrt(3.0)
+    s = r/sqrt(T(3))
 
-    V = Vector{Point{3,Float64}}(undef, 8)
-    V[1] = Point{3,Float64}(-s, -s, -s)
-    V[2] = Point{3,Float64}(-s, s, -s)
-    V[3] = Point{3,Float64}(s, s, -s)
-    V[4] = Point{3,Float64}(s, -s, -s)
-    V[5] = Point{3,Float64}(-s, -s, s)
-    V[6] = Point{3,Float64}(-s, s, s)
-    V[7] = Point{3,Float64}(s, s, s)
-    V[8] = Point{3,Float64}(s, -s, s)
+    V = Vector{Point{3,T}}(undef, 8)
+    V[1] = Point{3,T}(-s, -s, -s)
+    V[2] = Point{3,T}(-s, s, -s)
+    V[3] = Point{3,T}(s, s, -s)
+    V[4] = Point{3,T}(s, -s, -s)
+    V[5] = Point{3,T}(-s, -s, s)
+    V[6] = Point{3,T}(-s, s, s)
+    V[7] = Point{3,T}(s, s, s)
+    V[8] = Point{3,T}(s, -s, s)
 
     # Create faces
     F = Vector{QuadFace{Int}}(undef, 6)
@@ -998,6 +1007,10 @@ function cube(r=1.0)
     return F, V
 end
 
+function cube(r=1.0)
+    return cube(Float64, r)
+end
+
 """
     tetrahedron(r=1.0)
 
@@ -1008,17 +1021,17 @@ Creates a tetrahedron mesh.
 Creates a GeometryBasics.Mesh for an tetrahedron with radius `r`. The default 
 radius, when not supplied, is `1.0`. 
 """
-function tetrahedron(r=1.0)
+function tetrahedron(::Type{T}, r::Real = one(T)) where {T<:AbstractFloat}
     # Create vertices    
-    a = r*sqrt(2.0)/sqrt(3.0)
-    b = -r*sqrt(2.0)/3.0
-    c = -r/3.0
+    a = r*sqrt(T(2))/sqrt(T(3))
+    b = -r*sqrt(T(2))/3
+    c = -r/3
 
-    V=Vector{Point{3,Float64}}(undef, 4)
-    V[1] = Point{3,Float64}(-a, b, c)
-    V[2] = Point{3,Float64}(a, b, c)
-    V[3] = Point{3,Float64}(0.0, 0.0, r)
-    V[4] = Point{3,Float64}(0.0, -2.0*b, c)
+    V=Vector{Point{3,T}}(undef, 4)
+    V[1] = Point{3,T}(-a, b, c)
+    V[2] = Point{3,T}(a, b, c)
+    V[3] = Point{3,T}(0.0, 0.0, r)
+    V[4] = Point{3,T}(0.0, -2.0*b, c)
 
     # Create faces
     F = Vector{TriangleFace{Int}}(undef, 4)
@@ -1028,6 +1041,10 @@ function tetrahedron(r=1.0)
     F[4] = TriangleFace{Int}(4, 1, 3)
 
     return F, V
+end
+
+function tetrahedron(r=1.0)
+    return tetrahedron(Float64, r)
 end
 
 """
@@ -1055,19 +1072,23 @@ n::Integer, defining platonic solid type
 r::Float64, defining circumsphere radius
 
 """
-function platonicsolid(n::Integer, r=1.0)
+function platonicsolid(::Type{T}, n::Integer, r::Real = one(T)) where {T<:AbstractFloat}
     if isone(n)
-        F, V = tetrahedron(r)
+        F, V = tetrahedron(T, r)
     elseif n==2
-        F, V = cube(r)
+        F, V = cube(T, r)
     elseif n==3
-        F, V = octahedron(r)
+        F, V = octahedron(T, r)
     elseif n==4
-        F, V = icosahedron(r)
+        F, V = icosahedron(T, r)
     elseif n==5
-        F, V = dodecahedron(r)
+        F, V = dodecahedron(T, r)
     end
     return F, V
+end
+
+function platonicsolid(n::Integer, r=1.0)
+    return platonicsolid(Float64, n, r)
 end
 
 """
@@ -1194,7 +1215,7 @@ end
 """
     edgecrossproduct(V::Union{Vector{Point{ND,TV}}, StaticArraysCore.SVector{M, Point{ND, TV}}}) where ND where M where TV<:Real        
     edgecrossproduct(f::Union{NgonFace{NF,TF},Vector{TF},Tuple{Vararg{TF, NF}}}, V::Vector{Point{ND,TV}}) where NF where TF<:Integer where ND where TV<:Real
-    edgecrossproduct(F::Union{Vector{NgonFace{NF,TF}},Vector{Vector{TF}}, Vector{Tuple{Vararg{TF, NF}}}},V::Vector{Point{ND,TV}}) where NF where TF<:Integer where ND where TV<:Real
+    edgecrossproduct(F::Union{Vector{NgonFace{NF,TF}}, Vector{NgonFace{M,Int} where M}, Vector{Vector{TF}},Vector{Tuple{Vararg{TF,NF}}}}, V::Vector{Point{ND,TV}}) where NF where TF<:Integer where ND where TV<:Real
 
 Returns the edge cross product, useful for normal direction and area computations. 
 
@@ -1223,7 +1244,7 @@ function edgecrossproduct(f::Union{NgonFace{NF,TF},Vector{TF},Tuple{Vararg{TF,NF
     return edgecrossproduct(V[f]) # Length = face area, direction is along normal vector
 end
 
-function edgecrossproduct(F::Union{Vector{NgonFace{NF,TF}},Vector{Vector{TF}},Vector{Tuple{Vararg{TF,NF}}}}, V::Vector{Point{ND,TV}}) where NF where TF<:Integer where ND where TV<:Real
+function edgecrossproduct(F::Union{Vector{NgonFace{NF,TF}}, Vector{NgonFace{M,Int} where M}, Vector{Vector{TF}},Vector{Tuple{Vararg{TF,NF}}}}, V::Vector{Point{ND,TV}}) where NF where TF<:Integer where ND where TV<:Real
     C = Vector{GeometryBasics.Vec{ND,TV}}(undef, length(F)) # Allocate array cross-product vectors      
     @inbounds for (q, f) in enumerate(F) # Loop over all faces
         C[q] = edgecrossproduct(V[f])
@@ -1232,7 +1253,9 @@ function edgecrossproduct(F::Union{Vector{NgonFace{NF,TF}},Vector{Vector{TF}},Ve
 end
 
 """
-    facenormal(F,V)
+    facenormal(F::Union{Vector{NgonFace{NF,TF}}, Vector{NgonFace{M,Int} where M}, Vector{Vector{TF}}}, V::Vector{Point{ND,TV}}) where NF where TF<:Integer where ND where TV<:Real
+    facenormal(f::Union{NgonFace{NF,TF}, NgonFace{M,Int} where M, Vector{TF}}, V::Vector{Point{ND,TV}}) where NF where TF<:Integer where ND where TV<:Real
+    facenormal(M::GeometryBasics.Mesh)
 
 Returns the normal directions for each face.
 
@@ -1241,12 +1264,12 @@ Returns the normal directions for each face.
 This function computes the per face normal directions for the input mesh defined 
 either by the faces `F` and vertices `V` or by the GeometryBasics mesh `M`. 
 """
-function facenormal(F::Union{Vector{NgonFace{NF,TF}},Vector{Vector{TF}}}, V::Vector{Point{ND,TV}}) where NF where TF<:Integer where ND where TV<:Real
+function facenormal(F::Union{Vector{NgonFace{NF,TF}}, Vector{NgonFace{M,Int} where M}, Vector{Vector{TF}}}, V::Vector{Point{ND,TV}}) where NF where TF<:Integer where ND where TV<:Real
     C = edgecrossproduct(F, V)
     return C ./ norm.(C)
 end
 
-function facenormal(f::Union{NgonFace{NF,TF},Vector{TF}}, V::Vector{Point{ND,TV}}) where NF where TF<:Integer where ND where TV<:Real
+function facenormal(f::Union{NgonFace{NF,TF}, NgonFace{M,Int} where M, Vector{TF}}, V::Vector{Point{ND,TV}}) where NF where TF<:Integer where ND where TV<:Real
     c = edgecrossproduct(f, V)
     return c ./ norm(c)
 end
@@ -1256,7 +1279,9 @@ function facenormal(M::GeometryBasics.Mesh)
 end
 
 """
-    facearea(F,V)
+    facearea(F::Union{Vector{NgonFace{NF,TF}}, Vector{NgonFace{M,Int} where M}, Vector{Vector{TF}}}, V::Vector{Point{ND,TV}}) where NF where TF<:Integer where ND where TV<:Real
+    facearea(f::Union{NgonFace{NF,TF}, NgonFace{M,Int} where M, Vector{TF}}, V::Vector{Point{ND,TV}}) where NF where TF<:Integer where ND where TV<:Real
+    facearea(M::GeometryBasics.Mesh)
 
 Returns the area for each face. 
 
@@ -1265,11 +1290,11 @@ Returns the area for each face.
 This function computes the per face area for the input mesh defined either by 
 the faces `F` and vertices `V` or by the GeometryBasics mesh `M`. 
 """
-function facearea(F::Vector{NgonFace{NF,TF}}, V::Vector{Point{ND,TV}}) where NF where TF<:Integer where ND where TV<:Real
+function facearea(F::Union{Vector{NgonFace{NF,TF}}, Vector{NgonFace{M,Int} where M}, Vector{Vector{TF}}}, V::Vector{Point{ND,TV}}) where NF where TF<:Integer where ND where TV<:Real
     return norm.(edgecrossproduct(F, V))
 end
 
-function facearea(f::NgonFace{NF,TF}, V::Vector{Point{ND,TV}}) where NF where TF<:Integer where ND where TV<:Real
+function facearea(f::Union{NgonFace{NF,TF}, NgonFace{M,Int} where M, Vector{TF}}, V::Vector{Point{ND,TV}}) where NF where TF<:Integer where ND where TV<:Real
     return norm(edgecrossproduct(f, V))
 end
 
@@ -1278,7 +1303,8 @@ function facearea(M::GeometryBasics.Mesh)
 end
 
 """
-    vertexnormal(F,V; weighting=:size)
+    vertexnormal(F::Union{Vector{NgonFace{NF,TF}}, Vector{NgonFace{M,Int} where M}, Vector{Vector{TF}}}, V::Vector{Point{ND,TV}}; weighting=:size) where NF where TF<:Integer where ND where TV<:Real
+    vertexnormal(M::GeometryBasics.Mesh; weighting=:size)
 
 Returns the surface normal at each vertex.
 
@@ -1291,7 +1317,7 @@ are averaged onto the vertices. If `weighting=:none` a plain average for the
 surrounding faces is used. If instead `weighting=:size` (default), then the
 average is weighted based on the face areas. 
 """
-function vertexnormal(F::Vector{NgonFace{N,TF}}, V::Vector{Point{ND,TV}}; weighting=:size) where N where TF<:Integer where ND where TV<:Real
+function vertexnormal(F::Union{Vector{NgonFace{NF,TF}}, Vector{NgonFace{M,Int} where M}, Vector{Vector{TF}}}, V::Vector{Point{ND,TV}}; weighting=:size) where NF where TF<:Integer where ND where TV<:Real
     return normalize.(simplex2vertexdata(F, facenormal(F, V), V; weighting=weighting))
 end
 
@@ -1312,7 +1338,7 @@ as obtained from `meshedges(F,V)`, where `F` is a face vector, and `V` is a
 vector of vertices. 
 Alternatively the input mesh can be a GeometryBasics mesh `M`.
 """
-function edgelengths(F::Vector{NgonFace{N,TF}}, V::Vector{Point{ND,TV}}) where N where TF<:Integer where ND where TV<:Real
+function edgelengths(F::Union{Vector{NgonFace{NF,TF}}, Vector{NgonFace{M,Int} where M}, Vector{Vector{TF}}}, V::Vector{Point{ND,TV}}) where NF where TF<:Integer where ND where TV<:Real
     if eltype(F)<:LineFace
         return [norm(V[e[1]]-V[e[2]]) for e in F]
     else # Need to compute edges
@@ -1320,7 +1346,7 @@ function edgelengths(F::Vector{NgonFace{N,TF}}, V::Vector{Point{ND,TV}}) where N
     end
 end
 
-function edgelengths(f::NgonFace{N,TF}, V::Vector{Point{ND,TV}}) where N where TF<:Integer where ND where TV<:Real
+function edgelengths(f::Union{NgonFace{NF,TF}, NgonFace{M,Int} where M, Vector{TF}}, V::Vector{Point{ND,TV}}) where NF where TF<:Integer where ND where TV<:Real
     if typeof(f)<:LineFace
         return norm(V[f[1]]-V[f[2]])
     else # Need to compute edges
@@ -1398,7 +1424,7 @@ function subtri(F::Vector{NgonFace{3,TF}}, V::Vector{Point{ND,TV}}, n::Int; meth
             Vm = Vector{Point{ND,TV}}(undef, length(Eu))
             for (i, e) in enumerate(Eu) # For each edge index       
                 if treatBoundary && B_boundary[i]
-                    Vm[i] = 1/2 .* (V[e[1]] .+ V[e[2]]) # Normal mid-edge point
+                    Vm[i] = (V[e[1]] .+ V[e[2]])./2 # Normal mid-edge point
                 else
                     F_touch = F[con_E2F[i]]
                     indVerticesTouch = Vector{TF}()
@@ -1408,7 +1434,7 @@ function subtri(F::Vector{NgonFace{3,TF}}, V::Vector{Point{ND,TV}}, n::Int; meth
                             append!(indVerticesTouch, f[b])
                         end
                     end
-                    Vm[i] = 3/8 .* (V[e[1]] .+ V[e[2]]) .+ 1/8 .* (V[indVerticesTouch[1]] .+ V[indVerticesTouch[2]])
+                    Vm[i] = (3 .* (V[e[1]] + V[e[2]]))./8 .+ (V[indVerticesTouch[1]] .+ V[indVerticesTouch[2]])./8
                 end
             end
 
@@ -1417,7 +1443,7 @@ function subtri(F::Vector{NgonFace{3,TF}}, V::Vector{Point{ND,TV}}, n::Int; meth
             for (i, v_i) in enumerate(V)
                 if treatBoundary && in(i, indB)
                     if !constrain_boundary
-                        Vv[i] = 6/8*v_i + 1/8*(V[con_V2V[i][1]]+V[con_V2V[i][2]])
+                        Vv[i] = (6 .*v_i)./8 + (V[con_V2V[i][1]]+V[con_V2V[i][2]])./8
                     end
                 else
                     B_vert_face = [any(==(i), f) for f in F]
@@ -1434,7 +1460,7 @@ function subtri(F::Vector{NgonFace{3,TF}}, V::Vector{Point{ND,TV}}, n::Int; meth
                     N = length(indVerticesTouch)
 
                     v_sum = sum(@view(V[indVerticesTouch]), dims=1)[1]
-                    β = 1/N * (5/8-(3/8 + 1/4*cos((2*π)/N))^2)
+                    β = (TV(5/8)-(TV(3/8) + cos((2*π)/N)/4)^2)/N
                     Vv[i] = (1-N*β) .* v_i .+ β*v_sum
                 end
             end
@@ -1543,7 +1569,7 @@ function subquad(F::Vector{NgonFace{4,TF}}, V::Vector{Point{ND,TV}}, n::Int; met
                 if treatBoundary && B_boundary[i]
                     Ve[i] = Ve_mid[i] # Normal mid-edge point
                 else
-                    Ve[i] = (mean(Vf[con_E2F[i]], dims=1)[1] .+ Ve_mid[i]) ./ 2.0
+                    Ve[i] = (mean(Vf[con_E2F[i]], dims=1)[1] .+ Ve_mid[i]) ./ 2
                 end
             end
 
@@ -1552,13 +1578,13 @@ function subquad(F::Vector{NgonFace{4,TF}}, V::Vector{Point{ND,TV}}, n::Int; met
             for (i, v_i) in enumerate(V) # Loop over all vertices
                 if treatBoundary && in(i, indB)
                     if !constrain_boundary
-                        Vv[i] = 6/8*v_i + 1/8*(V[con_V2V[i][1]]+V[con_V2V[i][2]])
+                        Vv[i] = (6 .* v_i)./8 + (V[con_V2V[i][1]]+V[con_V2V[i][2]])./8
                     end
                 else
                     indF = con_V2F[i]
                     indE = con_V2E[i]
                     N = length(indF) # Number of faces (or edges) touching this vertex                    
-                    Vv[i] = (mean(Vf[indF], dims=1)[1] .+ 2.0 .* mean(Ve_mid[indE], dims=1)[1] .+ (N-3.0) .* v_i) ./ N
+                    Vv[i] = (mean(Vf[indF], dims=1)[1] .+ 2 .* mean(Ve_mid[indE], dims=1)[1] .+ (N-3) .* v_i) ./ N
                 end
             end
 
@@ -1613,19 +1639,19 @@ function subquad(F::Vector{NgonFace{4,TF}}, V::Vector{Point{ND,TV}}, n::Int; met
 end
 
 """
-    _pushtoradius(v::Point{N,T},r=1.0) where N where T <: Real 
-    _pushtoradius(V::Vector{Point{N,T}},r=1.0) where N where T <: Real     
+    _pushtoradius(v::Point{N,T}, r=one(T)) where N where T <: Real 
+    _pushtoradius(V::Vector{Point{N,T}}, r=one(T)) where N where T <: Real     
 
 Pushes points to a given radius
 
 # Description
 This function pushes the input points to a distance `r` from the origin. 
 """
-function _pushtoradius(v::Point{N,T}, r=1.0) where N where T<:Real
+function _pushtoradius(v::Point{N,T}, r=one(T)) where N where T<:Real
     return v*(r/norm(v)) # Push to sphere       
 end
 
-function _pushtoradius(V::Vector{Point{N,T}}, r=1.0) where N where T<:Real
+function _pushtoradius(V::Vector{Point{N,T}}, r=one(T)) where N where T<:Real
     Vr = Vector{Point{N,T}}(undef, length(V))
     for (i, v) in enumerate(V)
         Vr[i] = _pushtoradius(v, r) # Push to sphere       
@@ -1634,25 +1660,22 @@ function _pushtoradius(V::Vector{Point{N,T}}, r=1.0) where N where T<:Real
 end
 
 """    
-    _pushtoradius!(V::Vector{Point{N,T}},r=1.0) where N where T <: Real     
+    _pushtoradius!(V::Vector{Point{N,T}}, r=one(T)) where N where T <: Real     
 
 Pushes points to a given radius
 
 # Description
 This function is the same as `pushtoradius_` but overwrites the input. 
 """
-function _pushtoradius!(V::Vector{Point{N,T}}, r=1.0) where N where T<:Real
+function _pushtoradius!(V::Vector{Point{N,T}}, r=one(T)) where N where T<:Real
     for (i, v) in enumerate(V)
         V[i] *= (r/norm(v)) # Push to sphere       
     end
 end
 
-# function _pushtoradius!(v::Point{N,T},r=1.0) where N where T <: Real   
-#     v *= (r/norm(v)) # Push to sphere       
-# end
-
 """
-    geosphere(n::Int,r::T; method=:linear) where T <: Real
+    geosphere(::Type{T}, n::Int, r::Tr; method=:linear) where {Tr<:Real, T<:AbstractFloat}
+    geosphere(n::Int,r::Tr; method=:linear) where Tr <: Real
 
 Returns a geodesic sphere triangulation
 
@@ -1667,8 +1690,8 @@ iteration. Two methods are available, i.e. `:linear` (default) and `:Loop`
 (see also `subtri`). The former features simply linear splitting while the latter
 features the Loop method which may produce a smoother result.
 """
-function geosphere(n::Int, r::T; method=:linear) where T<:Real
-    F, V = platonicsolid(4, r)
+function geosphere(::Type{T}, n::Int, r::Tr; method=:linear) where {Tr<:Real, T<:AbstractFloat}
+    F, V = platonicsolid(T, 4, r)
     for _ = 1:n
         # Set push start
         if method == :linear
@@ -1688,51 +1711,56 @@ function geosphere(n::Int, r::T; method=:linear) where T<:Real
     return F, V
 end
 
-"""
-    geosphere(n::Int,r::T) where T <: Real
+function geosphere(n::Int, r::Tr; method=:linear) where Tr<:Real
+    return geosphere(Float64, n, r; method=method)
+end
 
-Returns a geodesic sphere triangulation
+"""
+    hemisphere(::Type{T}, n::Int, r::Tr; face_type=:tri, closed=false) where {Tr<:Real, T<:AbstractFloat}
+    hemisphere(n::Int, r::Tr; kwargs...) where {Tr<:Real}
+
+Returns a geodesic hemisphere triangulation
 
 # Description
 
-This function returns a geodesic hemispherephere triangulation based on the number of
-refinement iterations `n` and the radius `r`. Geodesic spheres (aka Buckminster-Fuller
- spheres) are triangulations of a sphere that have near uniform edge lengths. 
-The algorithm starts with a regular icosahedron that is adjusted to generate a half icosahedron. 
-Next this icosahedron is refined  `n` times, while nodes are pushed to a sphere surface with radius `r` at each
+This function returns a geodesic hemisphere triangulation based on the number of
+refinement iterations `n` and the radius `r`. Geodesic spheres (aka 
+Buckminster-Fuller spheres) are triangulations of a sphere that have near 
+uniform edge lengths. The algorithm starts with a regular icosahedron that is 
+adjusted to generate a half icosahedron. Next this icosahedron is refined  `n` 
+times, while nodes are pushed to a sphere surface with radius `r` at each
 iteration. 
 """
-function hemisphere(n::Int, r::T; face_type=:tri, closed=false) where T<:Real
+function hemisphere(::Type{T}, n::Int, r::Tr; face_type=:tri, closed=false) where {Tr<:Real, T<:AbstractFloat}
     if n<0
         throw(ArgumentError("n should be >= 0"))
     end
 
     # Creating the faces and vertices of a full sphere mesh for "n=0"
     if face_type == :tri
-        F, V = geosphere(1, r) # A once refined icosahedron has an "equator" line
-
+        F, V = geosphere(T, 1, r) # A once refined icosahedron has an "equator" line
         # Rotating sphere so a vertex "points north" and equator is in xy-plane            
-        Q = RotXYZ(0.0, atan(Base.MathConstants.golden), 0.0) # Rotation matrix        
-        V = [Point{3,Float64}(Q*v) for v in V] # Rotate vertices        
+        Q = RotXYZ(T(0), atan(T(Base.MathConstants.golden)), T(0)) # Rotation matrix        
+        V = [Point{3,T}(Q*v) for v in V] # Rotate vertices        
     elseif face_type == :quad
-        F, V = subquadsphere(1, r) # A once refined cube has an "equator" line        
+        F, V = subquadsphere(T, 1, r) # A once refined cube has an "equator" line        
     else
         throw(ArgumentError("face_type should be :tri or :quad"))
     end
 
     # Now cut off bottom hemisphere    
-    searchTol = r ./ 1000.0 # Tolerance for cropping hemisphere (safe, somewhat arbitrary if much smaller then mesh edge lengths)
+    searchTol = r/1000 # Tolerance for cropping hemisphere (safe, somewhat arbitrary if much smaller then mesh edge lengths)
     filter!(f -> mean((V[j][3] for j in f)) ≥ -searchTol, F) # Remove faces below equator
     F, V = remove_unused_vertices(F, V) # Cleanup/remove unused vertices after faces were removed
     C = ones(Int, length(F))
 
     if closed
         if face_type == :tri
-            Fb, Vb = tridisc(r, 1; ngon=5, method=:linear, orientation=:down)
-            Q = RotXYZ(0.0, 0.0, π/2.0) # Rotation matrix
-            Vb = [Point{3,Float64}(Q*v) for v in Vb] # Rotate vertices   
+            Fb, Vb = tridisc(T, r, 1; ngon=5, method=:linear, orientation=:down)
+            Q = RotXYZ(T(0), T(0), T(π/2)) # Rotation matrix
+            Vb = [Point{3,T}(Q*v) for v in Vb] # Rotate vertices   
         elseif face_type == :quad
-            Fb, Vb = quaddisc(r, 0; method=:linear, orientation=:down)
+            Fb, Vb = quaddisc(T, r, 0; method=:linear, orientation=:down)
         end
 
         # Add base
@@ -1751,9 +1779,8 @@ function hemisphere(n::Int, r::T; face_type=:tri, closed=false) where T<:Real
 
     # Refine sphere if needed 
     if n>0 # If larger then refining is needed       
-        @inbounds for _ = 1:n # Refine once n times
-            nv = length(V) # Number of points prior to refining
-            nf = length(F)
+        @inbounds for _ = 1:n # Refine once n times            
+            nf = length(F) # Number of faces prior to refining 
 
             # Change refine behaviour based on face_type            
             if face_type == :tri
@@ -1785,7 +1812,7 @@ function hemisphere(n::Int, r::T; face_type=:tri, closed=false) where T<:Real
                 end
                 # Now push newly introduced points of bottomto the sphere
                 @inbounds for i in indBottom
-                    V[i] = Point{3,Float64}(V[i][1], V[i][2], 0.0) # Overwrite points
+                    V[i] = Point{3,T}(V[i][1], V[i][2], 0) # Overwrite points
                 end
             else
                 # indPush = nv+1:length(V)
@@ -1801,15 +1828,20 @@ function hemisphere(n::Int, r::T; face_type=:tri, closed=false) where T<:Real
     return F, V, C
 end
 
+function hemisphere(n::Int, r::Tr; kwargs...) where {Tr<:Real}
+    return hemisphere(Float64, n, r; kwargs...)
+end
+
 """
-    hexbox(boxDim,boxEl)
+    hexbox(::Type{T}, boxDim, boxEl) where {T<:AbstractFloat}
+    hexbox(boxDim, boxEl)
 
 Returns hexahedral box mesh
 
 # Description
 This function returns a hexahedral mesh for a 3D rectangular box domain. 
 """
-function hexbox(boxDim, boxEl)
+function hexbox(::Type{T}, boxDim, boxEl) where {T<:AbstractFloat}
     boxNod = boxEl .+ 1 # Number of nodes in each direction
     numElements = prod(boxEl) # Total number of elements
     numNodes = prod(boxNod) # Total number of nodes
@@ -1817,13 +1849,13 @@ function hexbox(boxDim, boxEl)
     # Create hexahedral element description 
     ind1 = 1:numElements
     ijk_shift = ((0, 0, 0),
-        (1, 0, 0),
-        (1, 1, 0),
-        (0, 1, 0),
-        (0, 0, 1),
-        (1, 0, 1),
-        (1, 1, 1),
-        (0, 1, 1))
+                 (1, 0, 0),
+                 (1, 1, 0),
+                 (0, 1, 0),
+                 (0, 0, 1),
+                 (1, 0, 1),
+                 (1, 1, 1),
+                 (0, 1, 1))
 
     boxNod = boxEl .+ 1 # Number of nodes in each direction
     numElements = prod(boxEl) # Total number of elements
@@ -1832,18 +1864,18 @@ function hexbox(boxDim, boxEl)
     # Create hexahedral element description 
     ind1 = 1:numElements
     ijk_shift = ((0, 0, 0),
-        (1, 0, 0),
-        (1, 1, 0),
-        (0, 1, 0),
-        (0, 0, 1),
-        (1, 0, 1),
-        (1, 1, 1),
-        (0, 1, 1))
+                 (1, 0, 0),
+                 (1, 1, 0),
+                 (0, 1, 0),
+                 (0, 0, 1),
+                 (1, 0, 1),
+                 (1, 1, 1),
+                 (0, 1, 1))
 
     E = Vector{Hex8{Int}}(undef, numElements) # Allocate elements
 
-    @inbounds for q in 1:numElements
-        ijk_1 = ind2sub(boxEl, ind1[q])
+    @inbounds for i in 1:numElements
+        ijk_1 = ind2sub(boxEl, ind1[i])
         ijk_2 = ijk_1 .+ ijk_shift[2]
         ijk_3 = ijk_1 .+ ijk_shift[3]
         ijk_4 = ijk_1 .+ ijk_shift[4]
@@ -1852,7 +1884,7 @@ function hexbox(boxDim, boxEl)
         ijk_7 = ijk_1 .+ ijk_shift[7]
         ijk_8 = ijk_1 .+ ijk_shift[8]
 
-        E[q] = Hex8{Int}(sub2ind(boxNod, ijk_1), sub2ind(boxNod, ijk_2), sub2ind(boxNod, ijk_3), sub2ind(boxNod, ijk_4),
+        E[i] = Hex8{Int}(sub2ind(boxNod, ijk_1), sub2ind(boxNod, ijk_2), sub2ind(boxNod, ijk_3), sub2ind(boxNod, ijk_4),
             sub2ind(boxNod, ijk_5), sub2ind(boxNod, ijk_6), sub2ind(boxNod, ijk_7), sub2ind(boxNod, ijk_8))
     end
 
@@ -1860,9 +1892,9 @@ function hexbox(boxDim, boxEl)
     indNodes = 1:numNodes
     IJK_nodes = ind2sub(boxNod, indNodes)
 
-    V = convert(Vector{Point{3,Float64}}, IJK_nodes)
+    V = convert(Vector{Point{3, T}}, IJK_nodes)
     for (i, v_i) in enumerate(V)
-        V[i] = ((v_i .- Point{3,Float64}(1.0, 1.0, 1.0)) .* (boxDim ./ boxEl)) .- Point{3,Float64}(boxDim/2.0)
+        V[i] = ((v_i .- Point{3, T}(1, 1, 1)) .* (boxDim ./ boxEl)) .- Point{3, T}(boxDim/2)
     end
 
     # Create face sets from elements
@@ -1878,6 +1910,9 @@ function hexbox(boxDim, boxEl)
     return E, V, F, Fb, CFb_type
 end
 
+function hexbox(boxDim, boxEl)
+    return hexbox(Float64, boxDim, boxEl)
+end
 """
     con_face_edge(F,E_uni=nothing,indReverse=nothing)
 
@@ -2339,7 +2374,7 @@ function mag(n::T) where T<:Real
 end
 
 """
-    smoothmesh_laplacian(F::Vector{NgonFace{N,TF}},V::Vector{Point{ND,TV}}, n=1, λ=0.5; con_V2V=nothing, tolDist=nothing, constrained_points=nothing) where N where TF<:Integer where ND where TV<:Real
+    smoothmesh_laplacian(F::Vector{NgonFace{N,TF}}, V::Vector{Point{ND,TV}}, n=1, λ=TV(0.5); con_V2V=nothing, tolDist=nothing, constrained_points=nothing) where {N, TF<:Integer, ND, TV<:AbstractFloat}
 
 # Description
 
@@ -2353,14 +2388,12 @@ in the range (0,1). If `λ=0` then no smoothing occurs. If `λ=1` then pure
 Laplacian mean based smoothing occurs. For intermediate values a linear blending
 between the two occurs.  
 """
-function smoothmesh_laplacian(F::Vector{NgonFace{N,TF}}, V::Vector{Point{ND,TV}}, n=1, λ=0.5; con_V2V=nothing, tolDist=nothing, constrained_points=nothing) where N where TF<:Integer where ND where TV<:Real
-
-    if λ>1.0 || λ<0.0
+function smoothmesh_laplacian(F::Vector{NgonFace{N,TF}}, V::Vector{Point{ND,TV}}, n=1, λ=TV(0.5); con_V2V=nothing, tolDist=nothing, constrained_points=nothing) where {N, TF<:Integer, ND, TV<:AbstractFloat}
+    if λ>one(TV) || λ<zero(TV)
         throw(ArgumentError("λ should be in the range 0-1"))
     end
-
-    if λ>0.0
-        if n==0
+    if λ>zero(TV)
+        if iszero(n)
             return V
         elseif n>0
             indSmooth = elements2indices(F) # Indices of points involved in smoothing
@@ -2381,10 +2414,10 @@ function smoothmesh_laplacian(F::Vector{NgonFace{N,TF}}, V::Vector{Point{ND,TV}}
                 while c<n
                     Vs = deepcopy(V)
                     @inbounds for i in indSmooth
-                        Vs[i] = (1.0-λ) .* V[i] .+ λ*mean(V[con_V2V[i]]) # Linear blend between original and pure Laplacian
+                        Vs[i] = (1-λ) .* V[i] .+ λ*mean(V[con_V2V[i]]) # Linear blend between original and pure Laplacian
                     end
                     if !isnothing(tolDist) # Include tolerance based termination
-                        d = 0.0
+                        d = TV(0)
                         @inbounds for i in indSmooth
                             d+=sqrt(sum((V[i] .- Vs[i]) .^ 2)) # Sum of distances
                         end
@@ -2415,13 +2448,12 @@ Laplacian like smoothing but aims to compensate for shrinkage/swelling by also
 # References 
 1. [Vollmer et al., _Improved Laplacian Smoothing of Noisy Surface Meshes_, 1999. doi: 10.1111/1467-8659.00334](https://doi.org/10.1111/1467-8659.00334)
 """
-function smoothmesh_hc(F::Vector{NgonFace{N,TF}}, V::Vector{Point{ND,TV}}, n=1, α=0.1, β=0.5; con_V2V=nothing, tolDist=nothing, constrained_points=nothing) where N where TF<:Integer where ND where TV<:Real
-
-    if α>1.0 || α<0.0
+function smoothmesh_hc(F::Vector{NgonFace{N,TF}}, V::Vector{Point{ND,TV}}, n=1, α=TV(0.1), β=TV(0.5); con_V2V=nothing, tolDist=nothing, constrained_points=nothing) where N where TF<:Integer where ND where TV<:Real
+    if α>one(TV) || α<zero(TV)
         throw(ArgumentError("α should be in the range 0-1"))
     end
 
-    if β>1.0 || β<0.0
+    if β>one(TV) || β<zero(TV)
         throw(ArgumentError("β should be in the range 0-1"))
     end
 
@@ -2429,7 +2461,7 @@ function smoothmesh_hc(F::Vector{NgonFace{N,TF}}, V::Vector{Point{ND,TV}}, n=1, 
         throw(ArgumentError("n should greater or equal to 0"))
     end
 
-    if n == 0
+    if iszero(n)
         return V
     else
         indSmooth = elements2indices(F) # Indices of points involved in smoothing
@@ -2457,13 +2489,13 @@ function smoothmesh_hc(F::Vector{NgonFace{N,TF}}, V::Vector{Point{ND,TV}}, n=1, 
                 P[i] = mean(Q[con_V2V[i]]) # Laplacian 
                 # Compute different vector between P and a point between original 
                 # point and Q (which is P before laplacian)
-                B[i] = P[i] .- (α .* V[i] .+ (1.0-α) .* Q[i])
+                B[i] = P[i] .- (α .* V[i] .+ (1-α) .* Q[i])
             end
 
             @inbounds for i in indSmooth
                 # Push points back based on blending between pure difference vector
                 # B and the Laplacian mean of these      
-                P[i] = P[i] .- (β .* B[i] .+ (1.0-β) .* mean(B[con_V2V[i]]))
+                P[i] = P[i] .- (β .* B[i] .+ (1-β) .* mean(B[con_V2V[i]]))
             end
 
             if !isnothing(constrained_points)
@@ -2471,7 +2503,7 @@ function smoothmesh_hc(F::Vector{NgonFace{N,TF}}, V::Vector{Point{ND,TV}}, n=1, 
             end
 
             if !isnothing(tolDist) # Include tolerance based termination
-                d = 0.0
+                d = TV(0)
                 @inbounds for i in indSmooth
                     d+=sqrt(sum((P[i] .- Q[i]) .^ 2)) # Sum of distances
                 end
@@ -2496,14 +2528,15 @@ plate. The dimensions in the x-, and y-direction are specified in the input vect
 `plateDim`, and the number of elements to use in each direction in the input 
 vector `plateElem`. 
 """
-function quadplate(plateDim::Union{Vector{T},Tuple{T,T}}, plateElem::Union{Vector{TI},Tuple{TI,TI}}; orientation=:up) where T<:Real where TI<:Integer
+function quadplate(::Type{TV}, plateDim::Union{Vector{T},Tuple{T,T}}, plateElem::Union{Vector{TI},Tuple{TI,TI}}; orientation=:up) where {TV<:AbstractFloat, T<:Real, TI<:Integer}
     if !in(orientation, (:up, :down))
         throw(ArgumentError("Orientation not supported. Use :up or :down"))
     end
 
     num_x = plateElem[1]+1
     num_y = plateElem[2]+1
-    V = gridpoints(range(-plateDim[1]/2, plateDim[1]/2, num_x), range(-plateDim[2]/2, plateDim[2]/2, num_y), 0.0)
+    V = gridpoints(range(TV(-plateDim[1]/2), TV(plateDim[1]/2), num_x), 
+                   range(TV(-plateDim[2]/2), TV(plateDim[2]/2), num_y), TV(0))
 
     F = Vector{QuadFace{Int}}(undef, prod(plateElem))
     ij2ind(i, j) = i + ((j-1)*num_x) # function to convert subscript to linear indices    
@@ -2529,8 +2562,12 @@ function quadplate(plateDim::Union{Vector{T},Tuple{T,T}}, plateElem::Union{Vecto
     return F, collect(V), Eb, Cb
 end
 
+function quadplate(plateDim::Union{Vector{T},Tuple{T,T}}, plateElem::Union{Vector{TI},Tuple{TI,TI}}; kwargs...) where {T<:Real, TI<:Integer}
+    return quadplate(Float64, plateDim, plateElem; kwargs...)
+end
+
 """
-    subquadsphere(n::Int,r::T) where T <: Real
+    subquadsphere(::Type{T}, n::Int, r::Tr; method=:Catmull_Clark, template=:cube) where {T<:AbstractFloat, Tr<:Real}
 
 Returns a quadrangulated sphere
 
@@ -2544,11 +2581,11 @@ returns a cube. For subdivision the `:Catmull_Clark` subquad algorithm is used
 pushing nodes to the sphere surface. The ouput consists of the faces `F` and the 
 vertices `V`. 
 """
-function subquadsphere(n::Int, r::T; method=:Catmull_Clark, template=:cube) where T<:Real
+function subquadsphere(::Type{T}, n::Int, r::Tr; method=:Catmull_Clark, template=:cube) where {T<:AbstractFloat, Tr<:Real}
     if template == :cube
-        F, V = platonicsolid(2, r)
+        F, V = platonicsolid(T, 2, r)
     elseif template == :rhombicdodecahedron
-        F, V = rhombicdodecahedron(r .* sqrt(2))
+        F, V = rhombicdodecahedron(T, r .* sqrt(2))
         _pushtoradius!(V, r)
     else
         throw(ArgumentError("Invalid template option provided, use one of the following: :cube, :rhombicdodecahedron"))
@@ -2569,8 +2606,13 @@ function subquadsphere(n::Int, r::T; method=:Catmull_Clark, template=:cube) wher
     return F, V, C
 end
 
+function subquadsphere(n::Int, r::Tr; kwargs...) where {Tr<:Real}
+    return subquadsphere(Float64, n, r; kwargs...)
+end
+
 """
-    quadsphere(r, pointSpacing)
+    quadsphere(::Type{T}, r=one(T), pointSpacing) where {T<:AbstractFloat}
+    quadsphere(r=1.0, pointSpacing)
 
 Returns a quadrangulated sphere
 
@@ -2581,15 +2623,19 @@ approximate point spacing (which is most accurate for regions away from the
 original cube corners. The ouput consists of the faces `F`, the vertices `V`, 
 and the underlying cube face boundary labels `C`. 
 """
-function quadsphere(r, pointSpacing)
-    boxDim = fill(2.0, 3)#fill(r/2.0,3) # Dimensions for the box in each direction
-    boxEl = fill(ceil.(Int, (r*π/2.0) ./ pointSpacing), 3) # Number of elements to use in each direction 
-    F, V, C = quadbox(boxDim, boxEl)
+function quadsphere(::Type{T}, r::Tr, pointSpacing::Tp) where {T<:AbstractFloat, Tr<:Real, Tp<:Real}
+    boxDim = fill(T(r*π/2), 3) # Dimensions for the box in each direction
+    boxEl = fill(ceil.(Int, (r*π/2) ./ pointSpacing), 3) # Number of elements to use in each direction 
+    F, V, C = quadbox(T, boxDim, boxEl)
     for (i, v) in enumerate(V)
-        vp = tan.(v*π/4.0)
+        vp = tan.(v .* π/4)
         V[i] = _pushtoradius(vp, r)
     end
     return F, V, C
+end
+
+function quadsphere(r::Tr, pointSpacing::Tp) where {Tr<:Real, Tp<:Real}
+    return quadsphere(Float64, r, pointSpacing)
 end
 
 """
@@ -2718,16 +2764,28 @@ an anti-clockwise or a clockwise direction. The default is the former.
 * `pc` defined the circle centre. The default is simply the origin i.e. 
 `Point{3, Float64}(0.0, 0.0, 0.0)`.
 """
-function circlepoints(r::T, n::Int; dir=:acw, pc=Point{3,Float64}(0.0, 0.0, 0.0)) where T<:Real
-    return [pc + Point{3,Float64}(r*cos(t), r*sin(t), 0) for t in circlerange(n; dir=dir)]
+function circlepoints(::Type{T}, r::Tr, n::Int; dir=:acw, pc=Point{3,T}(0.0, 0.0, 0.0)) where {T<:AbstractFloat, Tr<:Real}
+    return [pc + Point{3, T}(r*cos(t), r*sin(t), 0) for t in circlerange(n; dir=dir)]
 end
 
-function circlepoints(r::Tuple{T,T}, n::Int; dir=:acw, pc=Point{3,Float64}(0.0, 0.0, 0.0)) where T<:Real
-    return [pc + Point{3,Float64}(r[1]*cos(t), r[2]*sin(t), 0) for t in circlerange(n; dir=dir)]
+function circlepoints(r::Tr, n::Int; kwargs...) where {Tr<:Real}
+    return circlepoints(Float64, r, n; kwargs...) 
 end
 
-function circlepoints(f::FunctionType, n::Int; dir=:acw, pc=Point{3,Float64}(0.0, 0.0, 0.0)) where {FunctionType<:Function}
-    return [pc + Point{3,Float64}(f(t)*cos(t), f(t)*sin(t), 0) for t in circlerange(n; dir=dir)]
+function circlepoints(::Type{T}, r::Tuple{Tr,Tr}, n::Int; dir=:acw, pc=Point{3,T}(0.0, 0.0, 0.0)) where {T<:AbstractFloat, Tr<:Real}
+    return [pc + Point{3, T}(r[1]*cos(t), r[2]*sin(t), 0) for t in circlerange(n; dir=dir)]
+end
+
+function circlepoints(r::Tuple{Tr,Tr}, n::Int; kwargs...) where {Tr<:Real}
+    return circlepoints(Float64, r, n; kwargs...) 
+end
+
+function circlepoints(::Type{T}, f::FunctionType, n::Int; dir=:acw, pc=Point{3,T}(0.0, 0.0, 0.0)) where {T<:AbstractFloat, FunctionType<:Function}
+    return [pc + Point{3, T}(f(t)*cos(t), f(t)*sin(t), 0) for t in circlerange(n; dir=dir)]
+end
+
+function circlepoints(f::FunctionType, n::Int; kwargs...) where {FunctionType<:Function}
+    return circlepoints(Float64, f, n; kwargs...) 
 end
 
 """
@@ -2752,28 +2810,31 @@ latter, triangles are formed by slashing the quads.
 - `V1::Vector`: n-vector 
 - `V2::Vector`: n-vector
 """
-function loftlinear(V1::Vector{Point{ND,TV}}, V2::Vector{Point{ND,TV}}; num_steps=nothing, close_loop=true, face_type=:quad) where ND where TV<:Real
+function loftlinear(V1::Vector{Point{ND,TV}}, V2::Vector{Point{ND,TV}}; num_steps=nothing, close_loop=true, face_type=:quad, blend_factor=nothing) where ND where TV<:Real
     # Derive num_steps from distance and mean curve point spacing if missing    
     if isnothing(num_steps)
         d = mean([norm(V2[i]-v1) for (i, v1) in enumerate(V1)])
-        dp = 0.5 * (pointspacingmean(V1)+pointspacingmean(V2))
+        dp = (pointspacingmean(V1)+pointspacingmean(V2))/2
         num_steps = spacing2numsteps(d, dp; close_loop=false)
     end
-
     if num_steps < 2
         throw(ArgumentError("num_steps should be >=2"))
     end
-
-    # Linearly blending points from first to last
-    V = Vector{eltype(V1)}()
-    for q in range(0, num_steps, num_steps)
-        λ = q/num_steps
-        Vn = (1.0-λ) .* V1 .+ λ .* V2
-        append!(V, Vn)
+    nv = length(V1)
+    if length(V2)!=nv
+        throw(ArgumentError("V1 and V2 should have the same number of points"))
     end
 
-    F = grid2surf(V, num_steps; face_type=face_type, periodicity=(close_loop, false))
+    if isnothing(blend_factor)
+        blend_factor = range(TV(0), TV(1), num_steps)
+    end
 
+    # Linearly blending points from first to last
+    V = Vector{Point{ND,TV}}(undef, nv*num_steps)    
+    @inbounds for (i, λ) in enumerate(blend_factor)                
+        V[1 + (i-1)*nv:(i*nv)] = (1-λ) .* V1 .+ λ .* V2        
+    end
+    F = grid2surf(V, num_steps; face_type=face_type, periodicity=(close_loop, false))
     return F, V
 end
 
@@ -2824,10 +2885,10 @@ function grid2surf(V::Union{Vector{Point{ND,TV}},Grid3D{TV}}, num_steps; face_ty
     if face_type == :tri || face_type == :tri_even
 
         if face_type == :tri
-            f = 2.0 # divide by 2 to get half-spacing shift
+            f = 2 # divide by 2 to get half-spacing shift
             stepSize = 2 # Shift every second            
         else
-            f = 4.0 # divide by 4 to get quarter-spacing shift            
+            f = 4 # divide by 4 to get quarter-spacing shift            
             stepSize = 1 # Shift every second            
         end
 
@@ -2989,7 +3050,6 @@ function grid2surf(V::Union{Vector{Point{ND,TV}},Grid3D{TV}}, num_steps; face_ty
     else
         throw(ArgumentError("Invalid face_type specified :$face_type, use :quad, :tri, :tri_even, :backslash, :forwardslash, or :quad2tri"))
     end
-
     return F
 end
 
@@ -3205,20 +3265,28 @@ function trisurfslice(F::Vector{TriangleFace{TF}},
     V::Vector{Point{3,TV1}},
     n::Union{Point{3,TV2},Vec{3,TV2}},
     p::Union{Point{3,TV3},Vec{3,TV3}};
-    snapTolerance=0.0, output_type=:full, indCut=nothing) where {TF<:Integer,TV1<:Real,TV2<:Real,TV3<:Real}
+    snapTolerance=eps(TV1), output_type=:full, indCut=nothing) where {TF<:Integer, TV1<:AbstractFloat, TV2<:AbstractFloat, TV3<:AbstractFloat}
 
     if !in(output_type, (:full, :above, :below))
         throw(ArgumentError("Invalid output_type :$output_type provided, use :full,:above, or :below"))
     end
 
+    if TV1!=TV2
+        convert(Vec{3, TV1}, n)        
+    end
+
+    if TV1!=TV3
+        convert(Vec{3, TV1}, p)        
+    end 
+
     intersectFunc(v1, v2, d) = v1 .- d/dot(n, v2 .- v1) .* (v2 .- v1)
 
     # Compute dot product with normal of slicing plane
     d = map(v -> dot(n, v .- p), V)
-    if snapTolerance != 0.0
-        d[abs.(d) .< snapTolerance] .= 0.0
+    if snapTolerance != TV1(0)
+        d[abs.(d) .< snapTolerance] .= TV1(0)
     end
-    LV = d .< 0.0
+    LV = d .< TV1(0)
 
     Fn = Vector{TriangleFace{TF}}()
     En = Vector{LineFace{TF}}()
@@ -3227,7 +3295,6 @@ function trisurfslice(F::Vector{TriangleFace{TF}},
     D = Dict{Vector{Int},Int}() # For pointing from edge to intersection point index
     for (indexFace, f) in enumerate(F)
         lf = LV[f]
-
         if any(lf) && (isnothing(indCut) || in(indexFace, indCut)) # Some or all below
             if all(lf) # All below
                 if output_type == :full || output_type == :below
@@ -4216,7 +4283,7 @@ function curve_length(V::Vector{Point{ND,TV}}; close_loop=false, total=false) wh
         if close_loop
             L = norm(V[end]-V[1])
         else
-            L = TV(0.0)
+            L = zero(TV)
         end
         @inbounds for i in 1:(n-1)
             L += norm(V[i]-V[i+1])
@@ -4227,7 +4294,7 @@ function curve_length(V::Vector{Point{ND,TV}}; close_loop=false, total=false) wh
         else
             L = Vector{TV}(undef, n)
         end
-        L[1] = TV(0.0)
+        L[1] = zero(TV)
         @inbounds for i in 2:n
             L[i] = L[i-1] + norm(V[i]-V[i-1])
         end
@@ -4268,14 +4335,12 @@ Keyword arguments:
 """
 function evenly_sample(V::Vector{Point{ND,TV}}, n::Int; rtol=1e-8, niter=1, spline_order=4, close_loop=false) where ND where TV<:Real
     S, _, D = make_geospline(V; rtol=rtol, niter=niter, spline_order=spline_order, close_loop=close_loop)
-
     if close_loop # Closed curve so interpolate up to 1 step back from closed end distance 
         l_end = D - D/n
     else # Open curve
         l_end = D # End is simply D which is the total curve length 
     end
-    l = range(zero(TV), l_end, n) # Even range for curve distance
-
+    l = range(TV(0), TV(l_end), n) # Even range for curve distance
     return S.(l) # Evaluate interpolator at even distance increments
 end
 
@@ -4682,14 +4747,14 @@ boundary points to circular boundary) to obtain the final mesh. The subdivision
 Lastly the optional input `orientation`, which can be `:up` or `:down` sets the 
 face normal direction. 
 """
-function tridisc(r=1.0, n=0; ngon=6, method=:Loop, orientation=:up)
+function tridisc(::Type{T}, r::Tr=1.0, n=0; ngon=6, method=:Loop, orientation=:up) where {T<:AbstractFloat, Tr<:Real}
     if !in(orientation, (:up, :down))
         throw(ArgumentError("Orientation not supported. Use :up or :down"))
     end
 
     # Create a triangulated hexagon
-    V = circlepoints(r, ngon)
-    push!(V, Point{3,Float64}(0.0, 0.0, 0.0))
+    V = circlepoints(T, r, ngon)
+    push!(V, Point{3,T}(0, 0, 0))
     if orientation==:up
         F = [TriangleFace{Int}(i, mod1(i+1, ngon), ngon+1) for i in 1:ngon]
     else#if orientation==:down
@@ -4710,6 +4775,10 @@ function tridisc(r=1.0, n=0; ngon=6, method=:Loop, orientation=:up)
         end
     end
     return F, V
+end
+
+function tridisc(r::Tr=1.0, n=0; kwargs...) where {Tr<:Real}
+    return tridisc(Float64, r, n; kwargs...)
 end
 
 """
@@ -4753,26 +4822,25 @@ points to circular boundary) to obtain the final mesh. The subdivision
 `:linear`. Lastly the optional input `orientation`, which can be `:up` or 
 `:down` sets the face normal direction. 
 """
-function quaddisc(r, n; method=:Catmull_Clark, orientation=:up)
-
+function quaddisc(::Type{T}, r::Tr, n::Int; method=:Catmull_Clark, orientation=:up) where {T<:AbstractFloat, Tr<:Real}
     if !in(orientation, (:up, :down))
         throw(ArgumentError("Orientation not supported. Use :up or :down"))
     end
 
     # Create disc mesh 
-    V = circlepoints(r, 8)
-    V = append!(V, circlepoints(r/2, 8))
-    V = push!(V, Point{3,Float64}(0.0, 0.0, 0.0))
+    V = circlepoints(T, r, 8)
+    V = append!(V, circlepoints(T, r/2, 8))
+    V = push!(V, Point{3,T}(0, 0, 0))
     F = Vector{QuadFace{Int}}(undef, 12)
 
     # Add outer ring
-    for i = 1:8
+    @inbounds for i = 1:8
         F[i] = QuadFace{Int}(i, mod1(i+1, 8), mod1(i+1+8, 8)+8, mod1(i+8, 16))
     end
 
     # Add core
-    for i = 1:4
-        j = 9 + (i-1)*2
+    @inbounds for i = 1:4
+        j = 9 + 2*(i-1)
         F[i+8] = QuadFace{Int}(j, mod1(j+1+8, 8)+8, mod1(j+2+8, 8)+8, 17)
     end
 
@@ -4782,7 +4850,7 @@ function quaddisc(r, n; method=:Catmull_Clark, orientation=:up)
     end
 
     # Refine
-    for _ = 1:1:n
+    @inbounds for _ = 1:1:n
         nv = length(V)
         F, V = subquad(F, V, 1; method=method)
         indBoundary = unique(reduce(vcat, boundaryedges(F)))
@@ -4793,6 +4861,10 @@ function quaddisc(r, n; method=:Catmull_Clark, orientation=:up)
         end
     end
     return F, V
+end
+
+function quaddisc(r::Tr, n::Int; kwargs...) where {Tr<:Real}
+    return quaddisc(Float64, r, n; kwargs...)
 end
 
 """
@@ -5517,7 +5589,8 @@ function subhex(E::Vector{Hex8{T}}, V::Vector{Point{ND,TV}}, n::Int; direction=0
 end
 
 """
-    rhombicdodecahedron(r = 1.0)
+    rhombicdodecahedron(::Type{T}, w=one(T)) where {T<:AbstractFloat}
+    rhombicdodecahedron(w=1.0)
 
 Creates mesh for rhombicdodecahedron
 
@@ -5525,25 +5598,24 @@ Creates mesh for rhombicdodecahedron
 This function creates the faces `F` and vertices `V` for a rhombicdodecahedron. 
 The size of the shape is set by the width `w` in the xy-plane. 
 """
-function rhombicdodecahedron(w=1.0)
-
+function rhombicdodecahedron(::Type{T}, w=one(T)) where {T<:AbstractFloat}
     a = sqrt(2)/2
     b = sqrt(2)/4
-    V = Vector{Point{3,Float64}}(undef, 14)
-    V[1] = Point{3,Float64}(-0.0, -0.5, -b)
-    V[2] = Point{3,Float64}(0.5, -0.0, -b)
-    V[3] = Point{3,Float64}(0.0, 0.5, -b)
-    V[4] = Point{3,Float64}(-0.5, 0.0, -b)
-    V[5] = Point{3,Float64}(-0.0, -0.5, b)
-    V[6] = Point{3,Float64}(0.5, -0.0, b)
-    V[7] = Point{3,Float64}(0.0, 0.5, b)
-    V[8] = Point{3,Float64}(-0.5, 0.0, b)
-    V[9] = Point{3,Float64}(-0.5, -0.5, 0.0)
-    V[10] = Point{3,Float64}(0.5, -0.5, 0.0)
-    V[11] = Point{3,Float64}(0.5, 0.5, 0.0)
-    V[12] = Point{3,Float64}(-0.5, 0.5, 0.0)
-    V[13] = Point{3,Float64}(0.0, 0.0, -a)
-    V[14] = Point{3,Float64}(0.0, 0.0, a)
+    V = Vector{Point{3,T}}(undef, 14)
+    V[1] = Point{3,T}(-0.0, -0.5, -b)
+    V[2] = Point{3,T}(0.5, -0.0, -b)
+    V[3] = Point{3,T}(0.0, 0.5, -b)
+    V[4] = Point{3,T}(-0.5, 0.0, -b)
+    V[5] = Point{3,T}(-0.0, -0.5, b)
+    V[6] = Point{3,T}(0.5, -0.0, b)
+    V[7] = Point{3,T}(0.0, 0.5, b)
+    V[8] = Point{3,T}(-0.5, 0.0, b)
+    V[9] = Point{3,T}(-0.5, -0.5, 0.0)
+    V[10] = Point{3,T}(0.5, -0.5, 0.0)
+    V[11] = Point{3,T}(0.5, 0.5, 0.0)
+    V[12] = Point{3,T}(-0.5, 0.5, 0.0)
+    V[13] = Point{3,T}(0.0, 0.0, -a)
+    V[14] = Point{3,T}(0.0, 0.0, a)
 
     F = Vector{QuadFace{Int}}(undef, 12)
     F[1] = QuadFace{Int}(1, 10, 5, 9)
@@ -5562,8 +5634,11 @@ function rhombicdodecahedron(w=1.0)
     if !isone(w)
         V .*= w
     end
-
     return F, V
+end
+
+function rhombicdodecahedron(w=1.0) 
+    rhombicdodecahedron(Float64, w)
 end
 
 """
@@ -6743,7 +6818,8 @@ function joingeom(F1::Vector{NgonFace{N,T}}, V1::Vector{Point{ND,TV}}, G...) whe
 end
 
 """
-    quadbox(boxDim,boxEl)
+    quadbox(::Type{T}, boxDim, boxEl) where {T<:AbstractFloat}
+    quadbox(boxDim, boxEl) 
 
 Creates quadrilateral box mesh
 
@@ -6753,11 +6829,15 @@ elements listed for each direction in `boxEl` to create a quadrilateral mesh for
 a box. The output consists of the faces `F`, the vertices `V`, and a face 
 labelling `C` (for the 6 sides of the box). 
 """
-function quadbox(boxDim, boxEl)
-    F12, V12 = quadplate(boxDim[[1, 2]], boxEl[[1, 2]]; orientation=:up)
-    F22, V22 = quadplate(boxDim[[1, 3]], boxEl[[1, 3]]; orientation=:up)
-    F32, V32 = quadplate(boxDim[[3, 2]], boxEl[[3, 2]]; orientation=:up)
+function quadbox(::Type{T}, boxDim, boxEl) where {T<:AbstractFloat}
+    F12, V12 = quadplate(T, boxDim[[1, 2]], boxEl[[1, 2]]; orientation=:up)
+    F22, V22 = quadplate(T, boxDim[[1, 3]], boxEl[[1, 3]]; orientation=:up)
+    F32, V32 = quadplate(T, boxDim[[3, 2]], boxEl[[3, 2]]; orientation=:up)
     return _faces2box(F12, V12, F22, V22, F32, V32, boxDim)
+end
+
+function quadbox(boxDim, boxEl) 
+    return quadbox(Float64, boxDim, boxEl)
 end
 
 """
@@ -6821,20 +6901,22 @@ rotated and shifted (and inverted if needed). Next the vertices and faces are
 joined and merged to create a "watertight" vertex-sharing closed box. 
 """
 function _faces2box(F12, V12, F22, V22, F32, V32, boxDim)
-    V11 = V12 .+ Point{3,Float64}([0.0, 0.0, -boxDim[3]/2])
-    V12 = V12 .+ Point{3,Float64}([0.0, 0.0, boxDim[3]/2])
+    point_type = promote_type(eltype(V12), eltype(V22), eltype(V32))
+    T = eltype(point_type)
+    V11 = V12 .+ point_type(0, 0, -boxDim[3]/2)
+    V12 = V12 .+ point_type(0, 0,  boxDim[3]/2)
     F11 = invert_faces(F12)
 
-    Q = RotXYZ(-0.5*π, 0.0, 0.0)
-    V22 = [Point{3,Float64}(Q*v) for v ∈ V22]
-    V21 = V22 .+ Point{3,Float64}([0.0, -boxDim[2]/2, 0.0])
-    V22 = V22 .+ Point{3,Float64}([0.0, boxDim[2]/2, 0.0])
+    Q = RotXYZ(T(-0.5*π), T(0), T(0))
+    V22 = [Q*v for v ∈ V22]
+    V21 = V22 .+ point_type(0, -boxDim[2]/2, 0)
+    V22 = V22 .+ point_type(0,  boxDim[2]/2, 0)
     F21 = invert_faces(F22)
 
-    Q = RotXYZ(0.0, 0.5*π, 0.0)
-    V32 = [Point{3,Float64}(Q*v) for v ∈ V32]
-    V31 = V32 .+ Point{3,Float64}([-boxDim[1]/2, 0.0, 0.0])
-    V32 = V32 .+ Point{3,Float64}([boxDim[1]/2, 0.0, 0.0])
+    Q = RotXYZ(T(0), T(0.5*π), T(0))
+    V32 = [Q*v for v ∈ V32]
+    V31 = V32 .+ point_type(-boxDim[1]/2, T(0), T(0))
+    V32 = V32 .+ point_type( boxDim[1]/2, T(0), T(0))
     F31 = invert_faces(F32)
 
     F, V, C = joingeom(F11, V11, F12, V12, F21, V21, F22, V22, F31, V31, F32, V32)
@@ -11480,7 +11562,7 @@ function getcontours(A::AbstractArray{T,2}; level=0.0, x=nothing, y=nothing) whe
     if isnothing(y)
         y = range(T(0), T(1), siz[2])
     end
-    C = contours(x, y, A, [level])
+    C = Contour.contours(x, y, A, [level])
     Pc = Vector{Vector{Point{3,T}}}()
     for c in Contour.lines(C.contours[1])
         xc, yc = Contour.coordinates(c)
@@ -11506,9 +11588,9 @@ Inputs:
 Output:
     `F`: A vector of vectors containing points for each contour
 """
-function import_obj_geom(loadName::String)
+function import_obj_geom(::Type{T}, loadName::String) where T <: AbstractFloat
     F = Vector{NgonFace{M,Int} where M}()
-    V = Vector{Point{3,Float64}}()
+    V = Vector{Point{3, T}}()
     m = 0 # This will be the per face vertex count but starts at zero
     singleFaceType = true
     file_IO = open(loadName) # Open file for reading 
@@ -11528,7 +11610,7 @@ function import_obj_geom(loadName::String)
             m = length(f) # The number of vertices for the current face 
             push!(F, NgonFace{m,Int}(f)) # Add the current face to the vector of faces 
         elseif splitLine[1] == "v" # Vertex line 
-            push!(V, Point{3,Float64}(parse.(Float64, splitLine[2:end])))
+            push!(V, Point{3, T}(parse.(T, splitLine[2:end])))
         end
     end
     close(file_IO) # Close file again 
@@ -11547,6 +11629,10 @@ function import_obj_geom(loadName::String)
         F = [faceType(f) for f in F]
     end
     return F, V
+end
+
+function import_obj_geom(loadName::String) 
+    return import_obj_geom(Float64, loadName::String)
 end
 
 """
@@ -11886,6 +11972,18 @@ function fixsweepbuckle(VC, V, nc; spline_order=4)
     end
     return VCn
 end
+
+# function import_surface_mesh(T::Type{TF}, loadName::String) where TF<:AbstractFloat
+#     M = load(loadName) # GeometryBasics.Mesh
+#     F = [TriangleFace{Int}(f) for f in GeometryBasics.faces(M)]
+#     V = [Point{3, TF}(v) for v in GeometryBasics.coordinates(M)]
+#     F, V = mergevertices(F, V)
+#     return F, V
+# end
+
+# function import_surface_mesh(loadName::String)
+#     return import_surface_mesh(Float64, loadName::String)
+# end
 
 #= 
    Copyright 2024-2026 Kevin Mattheus Moerman and the Comodo developers

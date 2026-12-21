@@ -6,10 +6,12 @@ using Comodo.Statistics
 
 r = 10.0 # Radius
 n = 3 # Number of refinement steps from cube
-F, V, C = subquadsphere(n, r)
+F, V, C = subquadsphere(n, r) # F, V, C = subquadsphere(Float64, n, r)
 
 ## Visualization
 GLMakie.closeall()
+
+cmap = Makie.Categorical(:Spectral) 
 
 Fs, Vs = separate_vertices(F, V)
 Cs = simplex2vertexdata(Fs, C, Vs)

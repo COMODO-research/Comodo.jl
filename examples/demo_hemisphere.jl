@@ -8,7 +8,7 @@ using Comodo.GeometryBasics
 n = 1# Number of refinement steps of the geodesic sphere
 r = 1.0 # hemisphere radius
 
-F1,V1,C1 = hemisphere(0,r; face_type=:tri,closed=true)
+F1,V1,C1 = hemisphere(0,r; face_type=:tri,closed=true) # F1,V1,C1 = hemisphere(Float64, 0,r; face_type=:tri,closed=true)
 F2,V2,C2 = hemisphere(1,r; face_type=:tri)
 F3,V3,C3 = hemisphere(2,r; face_type=:tri,closed=true)
 F4,V4,C4 = hemisphere(3,r; face_type=:tri)

@@ -6,7 +6,7 @@ This demo shows the use of `octahedron` to generate the faces and vertices of a 
 =#
 
 r = 1.0
-F, V = icosahedron(r)
+F, V = octahedron(r) # F, V = octahedron(Float64, r)
 C = collect(1:length(F))
 
 # Visualisation

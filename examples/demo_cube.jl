@@ -6,7 +6,7 @@ This demo shows the use of `cube` to generate the faces and vertices of a cube.
 =#
 
 w = 1.0
-F, V = cube(w/2.0*sqrt(3))
+F, V = cube(w/2.0*sqrt(3)) # F, V = cube(Float64, w/2*sqrt(3))
 C = collect(1:6)
 
 # Visualisation

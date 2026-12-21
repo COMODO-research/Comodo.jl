@@ -5,7 +5,7 @@ using Comodo.GeometryBasics
 plateDim = [20.0,24.0]
 plateElem = [11,16]
 orientation = :up
-F, V, Eb, Cb = quadplate(plateDim, plateElem; orientation=orientation)
+F, V, Eb, Cb = quadplate(plateDim, plateElem; orientation=orientation) # F, V, Eb, Cb = quadplate(Float64, plateDim, plateElem; orientation=orientation)
 
 ## Visualize mesh
 GLMakie.closeall()

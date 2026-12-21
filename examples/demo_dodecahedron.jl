@@ -6,7 +6,7 @@ This demo shows the use of `dodecahedron` to generate the faces and vertices of 
 =#
 
 r = 1.0
-F, V = dodecahedron(r)
+F, V = dodecahedron(r) # F, V = dodecahedron(Float64, r)
 C = collect(1:length(F))
 
 # Visualisation

@@ -887,7 +887,7 @@ end
 @testset "icosahedron" begin
     eps_level = 1e-6
     r = 1.0
-    ϕ = Base.MathConstants.golden # (1.0+sqrt(5.0))/2.0, Golden ratio
+    ϕ = Float64(Base.MathConstants.golden) # (1.0+sqrt(5.0))/2.0, Golden ratio
     s = r/sqrt(ϕ + 2.0)
     t = ϕ*s
     F, V = icosahedron(r)
@@ -895,6 +895,9 @@ end
     @test isa(V, Vector{Point{3,Float64}})
     @test length(F) == 20
     @test isapprox(V[1], [0.0, -s, -t], atol=eps_level)
+
+    F, V = icosahedron(Float32, r)
+    @test isa(V, Vector{Point{3,Float32}})
 end
 
 @testset "octahedron" begin
@@ -906,6 +909,9 @@ end
     @test isa(V, Vector{Point{3,Float64}})
     @test length(F) == 8
     @test isapprox(V[1], [-s, -s, 0.0], atol=eps_level)
+
+    F, V = octahedron(Float32, r)
+    @test isa(V, Vector{Point{3,Float32}})
 end
 
 @testset "dodecahedron" begin
@@ -921,6 +927,9 @@ end
     @test isa(V, Vector{Point{3,Float64}})
     @test length(F) == 12
     @test isapprox(V[1], [-s, -s, -s], atol=eps_level)
+
+    F, V = dodecahedron(Float32, r)
+    @test isa(V, Vector{Point{3,Float32}})
 end
 
 @testset "cube" begin
@@ -932,6 +941,9 @@ end
     @test isa(V, Vector{Point{3,Float64}})
     @test length(F) == 6
     @test isapprox(V[1], [-s, -s, -s], atol=eps_level)
+
+    F, V = cube(Float32, r)
+    @test isa(V, Vector{Point{3,Float32}})
 end
 
 @testset "tetrahedron" begin
@@ -945,6 +957,9 @@ end
     @test isa(V, Vector{Point{3,Float64}})
     @test length(F) == 4
     @test isapprox(V[1], [-a, b, c], atol=eps_level)
+
+    F, V = tetrahedron(Float32, r)
+    @test isa(V, Vector{Point{3,Float32}})
 end
 
 @testset "platonicsolid" begin
@@ -960,6 +975,9 @@ end
         @test length(F) == lf[q]
         @test length(V) == lv[q]
         @test isapprox(mean(norm.(V)), r, atol=eps_level)
+
+        F, V = platonicsolid(Float32, q, r)
+        @test isa(V, Vector{Point{3,Float32}})
     end
 end
 
@@ -1282,6 +1300,23 @@ end
         C = edgecrossproduct(F, V)
         @test C == [Vec3{Float64}(0.0, 0.0, 1.0), Vec3{Float64}(0.0, 0.0, -1.0)]
     end
+    @testset "Mixed mesh" begin
+        # Float64 mixed mesh
+        F1, V1 = cube(sqrt(3)/2)
+        F2, V2 = tetrahedron(sqrt(3)/2)
+        F = [F1; [f .+ length(V1) for f in F2]]
+        V = [V1; V2]
+        C = edgecrossproduct(F, V)
+        @test C == Vec{3, Float64}[[0.0, 0.0, -1.0], [0.0, 0.0, 1.0], [0.0, -1.0, 0.0], [0.0, 1.0, 0.0], [1.0, 0.0, 0.0], [-1.0, 0.0, 0.0], [0.0, -0.816496580927726, 0.288675134594813], [0.0, 0.0, -0.8660254037844389], [0.7071067811865476, 0.4082482904638631, 0.288675134594813], [-0.7071067811865476, 0.4082482904638631, 0.288675134594813]]
+
+        # Float32 mixed mesh
+        F1, V1 = cube(Float32, sqrt(Float32(3))/2)
+        F2, V2 = tetrahedron(Float32, sqrt(Float32(3))/2)
+        F = [F1; [f .+ length(V1) for f in F2]]
+        V = [V1; V2]
+        C = edgecrossproduct(F, V)
+        @test C == Vec{3, Float32}[[0.0, 0.0, -1.0], [0.0, 0.0, 1.0], [0.0, -1.0, 0.0], [0.0, 1.0, 0.0], [1.0, 0.0, 0.0], [-1.0, 0.0, 0.0], [0.0, -0.81649655, 0.28867513], [0.0, 0.0, -0.8660254], [0.7071067, 0.40824828, 0.28867513], [-0.7071067, 0.40824828, 0.28867513]]
+    end
 end
 
 @testset "facenormal" verbose = true begin
@@ -1326,6 +1361,25 @@ end
         N = facenormal(F, V)
         @test N == [Vec3{Float64}(0.0, 0.0, 1.0), Vec3{Float64}(0.0, 0.0, -1.0)]
     end
+
+    @testset "Mixed mesh" begin
+        # Float64 mixed mesh
+        F1, V1 = cube(sqrt(3)/2)
+        F2, V2 = tetrahedron(sqrt(3)/2)
+        F = [F1; [f .+ length(V1) for f in F2]]
+        V = [V1; V2]
+        N = facenormal(F, V)
+        @test N == Vec{3, Float64}[[0.0, 0.0, -1.0], [0.0, 0.0, 1.0], [0.0, -1.0, 0.0], [0.0, 1.0, 0.0], [1.0, 0.0, 0.0], [-1.0, 0.0, 0.0], [0.0, -0.9428090415820635, 0.3333333333333335], [0.0, 0.0, -1.0], [0.8164965809277259, 0.4714045207910317, 0.33333333333333337], [-0.8164965809277259, 0.4714045207910317, 0.33333333333333337]]
+
+        # Float32 mixed mesh
+        F1, V1 = cube(Float32, sqrt(Float32(3))/2)
+        F2, V2 = tetrahedron(Float32, sqrt(Float32(3))/2)
+        F = [F1; [f .+ length(V1) for f in F2]]
+        V = [V1; V2]
+        N = facenormal(F, V)
+        @test N == Vec{3, Float32}[[0.0, 0.0, -1.0], [0.0, 0.0, 1.0], [0.0, -1.0, 0.0], [0.0, 1.0, 0.0], [1.0, 0.0, 0.0], [-1.0, 0.0, 0.0], [0.0, -0.94280905, 0.33333334], [0.0, 0.0, -1.0], [0.81649655, 0.47140455, 0.33333334], [-0.81649655, 0.47140455, 0.33333334]]
+    end
+
     @testset "Mesh" begin
         F, V = cube(1)
         N = facenormal(GeometryBasics.Mesh(V, F))
@@ -1343,7 +1397,6 @@ end
         A = facearea(f, V)
         @test A == 0.5
     end
-
     @testset "Vector containing single triangle" begin
         F = [TriangleFace{Int}(1, 2, 3)]
         V = Vector{Point{3,Float64}}(undef, 3)
@@ -1384,6 +1437,23 @@ end
         V[6] = Point{3,Float64}(2.0, 1.0, 0.0)
         A = facearea(F, V)
         @test A == [1.0, 1.0]
+    end
+    @testset "Mixed mesh" begin
+        # Float64 mixed mesh
+        F1, V1 = cube(sqrt(3)/2)
+        F2, V2 = tetrahedron(sqrt(3)/2)
+        F = [F1; [f .+ length(V1) for f in F2]]
+        V = [V1; V2]
+        A = facearea(F, V)
+        @test A == [1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 0.8660254037844386, 0.8660254037844389, 0.8660254037844388, 0.8660254037844388]
+
+        # Float32 mixed mesh
+        F1, V1 = cube(Float32, sqrt(Float32(3))/2)
+        F2, V2 = tetrahedron(Float32, sqrt(Float32(3))/2)
+        F = [F1; [f .+ length(V1) for f in F2]]
+        V = [V1; V2]
+        A = facearea(F, V)
+        @test A == Float32[1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 0.8660254, 0.8660254, 0.8660253, 0.8660253]
     end
     @testset "Mesh" begin
         F, V = cube(1)
@@ -1433,6 +1503,23 @@ end
         N = vertexnormal(F, V)
         @test N == [Vec3{Float64}(0.0, 0.0, 1.0), Vec3{Float64}(0.0, 0.0, 1.0), Vec3{Float64}(0.0, 0.0, 1.0), Vec3{Float64}(0.0, 0.0, 1.0), Vec3{Float64}(0.0, 0.0, 1.0), Vec3{Float64}(0.0, 0.0, 1.0)]
     end
+    @testset "Mixed mesh" begin
+        # Float64 mixed mesh
+        F1, V1 = cube(sqrt(3)/2)
+        F2, V2 = tetrahedron(sqrt(3)/2)
+        F = [F1; [f .+ length(V1) for f in F2]]
+        V = [V1; V2]
+        N = vertexnormal(F, V)
+        @test N == Vec{3, Float64}[[-0.5773502691896257, -0.5773502691896257, -0.5773502691896257], [-0.5773502691896257, 0.5773502691896257, -0.5773502691896257], [0.5773502691896257, 0.5773502691896257, -0.5773502691896257], [0.5773502691896257, -0.5773502691896257, -0.5773502691896257], [-0.5773502691896257, -0.5773502691896257, 0.5773502691896257], [-0.5773502691896257, 0.5773502691896257, 0.5773502691896257], [0.5773502691896257, 0.5773502691896257, 0.5773502691896257], [0.5773502691896257, -0.5773502691896257, 0.5773502691896257], [-0.8164965809277261, -0.47140452079103173, -0.3333333333333335], [0.8164965809277261, -0.47140452079103173, -0.3333333333333335], [0.0, 1.281975124255709e-16, 1.0], [0.0, 0.9428090415820634, -0.33333333333333337]]
+
+        # Float32 mixed mesh
+        F1, V1 = cube(Float32, sqrt(Float32(3))/2)
+        F2, V2 = tetrahedron(Float32, sqrt(Float32(3))/2)
+        F = [F1; [f .+ length(V1) for f in F2]]
+        V = [V1; V2]
+        N = vertexnormal(F, V)
+        @test N == Vec{3, Float32}[[-0.57735026, -0.57735026, -0.57735026], [-0.57735026, 0.57735026, -0.57735026], [0.57735026, 0.57735026, -0.57735026], [0.57735026, -0.57735026, -0.57735026], [-0.57735026, -0.57735026, 0.57735026], [-0.57735026, 0.57735026, 0.57735026], [0.57735026, 0.57735026, 0.57735026], [0.57735026, -0.57735026, 0.57735026], [-0.8164966, -0.47140458, -0.33333337], [0.8164966, -0.47140458, -0.33333337], [0.0, 0.0, 1.0], [0.0, 0.9428091, -0.33333334]]
+    end
     @testset "Mesh" begin
         F, V = cube(1)
         NV = vertexnormal(GeometryBasics.Mesh(V, F))
@@ -1452,7 +1539,6 @@ end
         @test edgelengths(f, V) == [1.0, 1.0, 1.0, 1.0] # Unit square
         @test edgelengths(f, V*pi) == pi .* [1.0, 1.0, 1.0, 1.0] # Scaled square
     end
-
     @testset "Single edge" begin
         e = LineFace{Int}(1, 2)
         V = Vector{Point{3,Float64}}(undef, 2)
@@ -1460,7 +1546,6 @@ end
         V[2] = Point{3,Float64}(1.0, 0.0, 0.0)
         @test edgelengths(e, V) == 1.0
     end
-
     @testset "Vector containing single faces" begin
         F = [QuadFace{Int}(1, 2, 3, 4)]
         V = Vector{Point{3,Float64}}(undef, 4)
@@ -1472,7 +1557,6 @@ end
         @test edgelengths(F, V) == [1.0, 1.0, 1.0, 1.0] # Unit square
         @test edgelengths(F, V*pi) == pi .* [1.0, 1.0, 1.0, 1.0] # Scaled square
     end
-
     @testset "GeometryBasics LineFace edges" begin
         F = [QuadFace{Int}(1, 2, 3, 4)]
         E = meshedges(F)
@@ -1484,7 +1568,6 @@ end
 
         @test edgelengths(E, V) == [1.0, 1.0, 1.0, 1.0]
     end
-
     @testset "GeometryBasics LineFace edges" begin
         F = [QuadFace{Int}(1, 2, 3, 4)]
         E = meshedges(F)
@@ -1496,7 +1579,25 @@ end
 
         @test edgelengths(E, V) == [1.0, 1.0, 1.0, 1.0]
     end
+    @testset "Mixed mesh" begin
+        # Float64 mixed mesh
+        eps_level = 100.0 *eps(Float64)
+        F1, V1 = cube(sqrt(3)/2)
+        F2, V2 = tetrahedron(sqrt(3)/2/sqrt(2))
+        F = [F1; [f .+ length(V1) for f in F2]]
+        V = [V1; V2]
+        L = edgelengths(F, V)
+        @test all(isapprox.(L, 1.0, atol=eps_level))
 
+        # Float32 mixed mesh
+        eps_level = 100.0 *eps(Float32)
+        F1, V1 = cube(Float32, sqrt(Float32(3))/2)
+        F2, V2 = tetrahedron(Float32, sqrt(3)/2/sqrt(2))
+        F = [F1; [f .+ length(V1) for f in F2]]
+        V = [V1; V2]
+        L = edgelengths(F, V)
+        @test all(isapprox.(L, 1.0, atol=eps_level))
+    end
     @testset "Mesh" begin
         F, V = cube(sqrt(3))
         @test edgelengths(GeometryBasics.Mesh(V, F)) == 2.0*ones(12)
@@ -1743,8 +1844,11 @@ end
 @testset "geosphere" begin
     eps_level = 1e-4
     r = 1.0
-
     n = 3
+
+    F, V = geosphere(Float32, n, r)    
+    @test V isa Vector{Point{3,Float32}}
+
     F, V = geosphere(n, r)
     ind = round.(Int, range(1, length(V), 6)) # Sample indices
     @test F isa Vector{TriangleFace{Int}}
@@ -1779,9 +1883,15 @@ end
     @testset "triangles" begin
         # Smallest unrefined open
         n = 0
+        # Check for type request
+        F, V, C = hemisphere(Float32, n, r)        
+        @test V isa Vector{Point{3,Float32}}
+        
+        # More detailed testing for Float64 (default)
         F, V, C = hemisphere(n, r; face_type=:tri)
         @test F isa Vector{TriangleFace{Int}}
         @test V isa Vector{Point{3,Float64}}
+
         @test length(F) == 40
         @test length(boundaryedges(F)) == 10
         ind = round.(Int, range(1, length(V), 6)) # Sample indices
@@ -1874,6 +1984,9 @@ end
         @test F == QuadFace{Int}[[3, 4, 2, 1], [5, 6, 8, 7], [1, 2, 6, 5], [7, 8, 4, 3], [2, 4, 8, 6], [5, 7, 3, 1]]
         @test Fb == QuadFace{Int}[[3, 4, 2, 1], [5, 6, 8, 7], [1, 2, 6, 5], [7, 8, 4, 3], [2, 4, 8, 6], [5, 7, 3, 1]]
         @test CFb_type == [1, 2, 3, 4, 5, 6]
+
+        E, V, F, Fb, CFb_type = hexbox(Float32, [1.0, 1.0, 1.0], [1, 1, 1])
+        @test V isa Vector{Point{3,Float32}}
     end
     @testset "2x2x2 hex box" begin
         E, V, F, Fb, CFb_type = hexbox([1.0, 1.0, 1.0], [2, 2, 2])
@@ -2690,6 +2803,12 @@ end
 
     plateDim = [5, 5]
     plateElem = [4, 3]
+
+    # Test Float32
+    F, V, Eb, Cb = quadplate(Float32, plateDim, plateElem)
+    @test isa(V, Vector{Point{3, Float32}})
+
+    # Test Float64 (default)
     F, V, Eb, Cb = quadplate(plateDim, plateElem)
 
     Ebb = boundaryedges(F)
@@ -2742,17 +2861,19 @@ end
 end
 
 @testset "quaddisc" begin
-
     eps_level = 1e-4
 
     r = 2.5
 
     # Unrefined
     n = 0
+    _, V = quaddisc(Float32, r, n; method=:linear, orientation=:up)
+    @test V isa Vector{Point{3, Float32}}
+
     F, V = quaddisc(r, n; method=:linear, orientation=:up)
     V_true = Point{3,Float64}[[2.5, 0.0, 0.0], [1.7677669529663689, 1.7677669529663687, 0.0], [1.5308084989341916e-16, 2.5, 0.0], [-1.7677669529663687, 1.7677669529663689, 0.0], [-2.5, 3.061616997868383e-16, 0.0], [-1.7677669529663693, -1.7677669529663687, 0.0], [-4.592425496802574e-16, -2.5, 0.0], [1.7677669529663684, -1.7677669529663693, 0.0], [1.25, 0.0, 0.0], [0.8838834764831844, 0.8838834764831843, 0.0], [7.654042494670958e-17, 1.25, 0.0], [-0.8838834764831843, 0.8838834764831844, 0.0], [-1.25, 1.5308084989341916e-16, 0.0], [-0.8838834764831847, -0.8838834764831843, 0.0], [-2.296212748401287e-16, -1.25, 0.0], [0.8838834764831842, -0.8838834764831847, 0.0], [0.0, 0.0, 0.0]]
     nf_zero = length(F)
-    @test V isa Vector{Point3{Float64}}
+    @test V isa Vector{Point{3, Float64}}
     @test F isa Vector{QuadFace{Int}}
     @test isapprox(V, V_true, atol=eps_level)
     @test isapprox(r, maximum(norm.(V)), atol=eps_level)
@@ -2794,7 +2915,8 @@ end
 
         # Test >1 step refinement 
         r = 1.0
-        F, V, C = subquadsphere(3, r)
+        n = 3
+        F, V, C = subquadsphere(n, r)
         ind = round.(Int, range(1, length(V), 6))
         V_true = Point{3,Float64}[[-0.5773502691896258, -0.5773502691896257, -0.5773502691896257], [-0.3694576301676106, 0.8526441925104903, 0.3694576301676106], [0.3546415409651608, 0.5281590848186655, -0.7715421949222], [-0.19905462210160246, 0.0, 0.9799883965741574], [0.18400808576774796, -0.5502420980049302, -0.8144781506923449], [-0.7069729972680836, -0.5000945816212081, -0.5000945816212081]]
         @test V isa Vector{Point3{Float64}}
@@ -2804,6 +2926,9 @@ end
         @test length(F) == 384
         @test F[1] == [1, 99, 291, 284]
         @test length(unique(C)) == 6
+
+        F, V, C = subquadsphere(Float32, n, r)
+        @test V isa Vector{Point{3, Float32}}
     end
 
     @testset "rhombicdodecahedron" begin
@@ -2825,6 +2950,9 @@ end
         @test length(F) == 12*4^n
         @test isapprox(norm.(V), fill(r, length(V)), atol=eps_level)
         @test length(unique(C)) == 12
+
+        F, V, C = subquadsphere(Float32, n, r; template=:rhombicdodecahedron)
+        @test V isa Vector{Point{3, Float32}}
     end
 
     # Check errors
@@ -3182,6 +3310,9 @@ end
         @test isapprox(V[ind], Point3{Float64}[[2.0, 0.0, 0.0], [1.2246467991473532e-16, -2.0, 0.0],
             [-1.9753766811902753, -0.31286893008046196, 0.0], [-0.31286893008046207, 1.9753766811902753, 0.0],
             [1.9753766811902753, 0.31286893008046224, 0.0]], atol=eps_level)
+
+        V = circlepoints(Float32, r,n; dir=:acw)
+        @test eltype(V) == Point{3, Float32}
     end
 
     @testset "with tuple (ellipse)" begin
@@ -11335,10 +11466,16 @@ end
         ## Loading a mesh
         F, V = import_obj_geom(fileName_mesh)
         
-        # Check type 
-        @test isa(F, faces_type)
-        
+        # Check types
+        @test isa(F, faces_type)        
         @test isa(V, Vector{Point{3, Float64}})
+
+        ## Loading a mesh and specify type
+        F, V = import_obj_geom(Float32, fileName_mesh)
+        
+        # Check types
+        @test isa(F, faces_type)        
+        @test isa(V, Vector{Point{3, Float32}})
     end
 end
 

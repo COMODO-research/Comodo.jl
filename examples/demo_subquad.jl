@@ -14,7 +14,7 @@ for testCase = 1:3
     elseif testCase == 2 # Extruded prism/cylinder with nc points
         r = 1.0
         nc = 3
-        Vc = circlepoints(r,nc;dir=:cw)    
+        Vc = circlepoints(r,nc;dir=:acw)    
         d = norm(Vc[1]-Vc[2])
         n = normalizevector(Vec{3, Float64}(0.0,0.0,1.0))    
         F,V = extrudecurve(Vc; extent=d, direction=:positive, n=n, num_steps=2, close_loop=true,face_type=:quad)

@@ -17,7 +17,7 @@ for testCase = 1:3
 
         # Obtain mesh faces and vertices
         F = tofaces(faces(M))
-        V = topoints(coordinates(M))        
+        V = topoints(GeometryBasics.coordinates(M))        
         F,V,ind1,ind2 = mergevertices(F,V)
         # F,V=subtri(F,V,1)
     elseif testCase == 3
@@ -27,7 +27,7 @@ for testCase = 1:3
 
         # Obtain mesh faces and vertices
         F = tofaces(faces(M))
-        V = topoints(coordinates(M))    
+        V = topoints(GeometryBasics.coordinates(M))    
         F,V,ind1,ind2 = mergevertices(F,V)
     end
 
@@ -61,7 +61,7 @@ for testCase = 1:3
     Colorbar(fig[1, 2], hp2, ticks=-2:1:2)
 
     ax2 = AxisGeom(fig[1, 3], title = "A sliced mesh")    
-    hp3 = meshplot!(ax2, Fn[Cn.<=0], Vn) # Show one side of sliced mesh 
+    hp3 = meshplot!(ax2, Fn[Cn.<=0], Vn, strokewidth=0.5) # Show one side of sliced mesh 
     hp4 = edgeplot!(ax2, En, Vn, linewidth=3, color=:blue) # Show cut edge
     hp5 = meshplot!(ax2, FG1, VGn; strokewidth=2, strokecolor=:red, color=(:red, 0.1), transparency=true) # Show plate 
 
