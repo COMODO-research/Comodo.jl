@@ -8,7 +8,7 @@ spacing of the input curve, face, or faces.
 
 for testCase = 1:4
     if testCase == 1 # Curve not closed
-        V = Point{3,Float64}[[0,0,0],[1.0,0,0],[1,1,0],[0,1,0]]        
+        V = Point{3,Float32}[[0,0,0],[1.0,0,0],[1,1,0],[0,1,0]]        
         d_true = 1
         d = pointspacingmean(V; close_loop=false)
     elseif testCase == 2 # Curve closed
@@ -25,5 +25,5 @@ for testCase = 1:4
         close_loop = true
         d = pointspacingmean(F,V)
     end    
-    println("Mean length: " * string(d) * ", theoretical/true: " * string(d_true))
+    println("Mean length: " * string(d) * ", theoretical/true: " * string(d_true))    
 end

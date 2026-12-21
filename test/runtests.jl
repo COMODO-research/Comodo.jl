@@ -3367,6 +3367,7 @@ end
 
     @testset "Errors" begin
         @test_throws ArgumentError loftlinear(V1, V2; num_steps=num_steps, close_loop=true, face_type=:wrong)
+        @test_throws ArgumentError loftlinear(V1, V2[1:end-1]; num_steps=num_steps, close_loop=true)
         @test_throws ArgumentError loftlinear(V1, V2; num_steps=1, close_loop=true)
     end
 
@@ -3875,7 +3876,7 @@ end
     r = 2.5 # Sphere radius
     F, V = geosphere(3, r)
     A = sum(facearea(F, V))
-    p = Point{3,Float64}(0.0, 0.0, 0.0)  # Point on cutting plane
+    p = Point{3,Float32}(0, 0, 0) # Float32 so conversion is tested
 
     function checkRad(En, Vn, rTrue, eps_level)
         ind_En = unique(reduce(vcat, En))
@@ -3885,9 +3886,9 @@ end
 
     @testset "Slicing sphere, test radius of cut" begin
         snapTolerance = 1e-6
-        N = [Vec{3,Float64}(1.0, 0.0, 0.0),
-            Vec{3,Float64}(0.0, 1.0, 0.0),
-            Vec{3,Float64}(0.0, 0.0, 1.0)]
+        N = [Vec{3,Float32}(1.0, 0.0, 0.0),
+            Vec{3,Float32}(0.0, 1.0, 0.0),
+            Vec{3,Float32}(0.0, 0.0, 1.0)] # Float32 so conversion is tested
         for output_type = [:full, :above, :below]
             for n in N # For each cutting plane normal                
                 Fn, Vn, Cn, En = trisurfslice(F, V, n, p; output_type=output_type, snapTolerance=snapTolerance)
@@ -3904,14 +3905,12 @@ end
 
     # Check Errors
     @testset "Errors" begin
-        n = Vec{3,Float64}(0.0, 0.0, 1.0)
+        n = Vec{3,Float64}(0, 0, 1)
         @test_throws ArgumentError trisurfslice(F, V, n, p; output_type=:wrong)
     end
 end
 
 @testset "count_edge_face" verbose = true begin
-
-
     @testset "Single triangle" begin
         F = [TriangleFace{Int}(1, 2, 3)]
         E = meshedges(F)
@@ -4365,6 +4364,13 @@ end
         zMin = minimum(z)
         @test isapprox(zMax, d, atol=eps_level) && isapprox(zMin, 0.0, atol=eps_level)
 
+        n=Vec{3,Float32}(0.0, 0.0, 1.0) # Upward but Float32 (triggers conversion)
+        F, V = extrudecurve(Vc; extent=d, direction=:positive, n=n, num_steps=num_steps, close_loop=true, face_type=:quad)
+        z = [v[3] for v in V]
+        zMax = maximum(z)
+        zMin = minimum(z)
+        @test isapprox(zMax, d, atol=eps_level) && isapprox(zMin, 0.0, atol=eps_level)
+
         n=Vec{3,Float64}(0.0, 0.0, -1.0) # Downward
         F, V = extrudecurve(Vc; extent=d, direction=:positive, n=n, num_steps=num_steps, close_loop=true, face_type=:quad)
         z = [v[3] for v in V]
@@ -4698,8 +4704,9 @@ end
     F, V = cube(r)
     F = quad2tri(F, V, convert_method=:forward)
     @testset "ray" begin
-        ray_origin = Point3{Float64}(0.25, 0.0, 1.5) # Slightly off so we hit one triangle, not two at the edge
-        ray_vector = Vec3{Float64}(0.0, 0.0, -1.0)
+        # Use Float32 for rays to trigger/test conversion, output should match input point type regardless 
+        ray_origin = Point3{Float32}(0.25, 0, 1.5) # Slightly off so we hit one triangle, not two at the edge
+        ray_vector = Vec3{Float32}(0, 0, -1)
 
         P, indIntersect, T, det_vals, B = ray_triangle_intersect(F, V, ray_origin, ray_vector; rayType=:ray, triSide=1)
         @test isapprox(P, Point3{Float64}[[0.25, 0.0, 1.0]], atol=eps_level)

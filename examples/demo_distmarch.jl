@@ -63,7 +63,8 @@ for testCase = 1:8
 
         # Obtain mesh faces and vertices
         F = tofaces(faces(M))
-        V = topoints(coordinates(M))
+        V = topoints(GeometryBasics.coordinates(M))
+        # V = [Point{3, Float32}(v) for v in V]
         F, V, _ = mergevertices(F, V)
         F, V = subtri(F, V, 1; method=:Loop)
         z = [v[3] for v ∈ V]
@@ -75,7 +76,7 @@ for testCase = 1:8
 
         # Obtain mesh faces and vertices
         F = tofaces(faces(M))
-        V = topoints(coordinates(M))
+        V = topoints(GeometryBasics.coordinates(M))
         F, V, _ = mergevertices(F, V)
         z = [v[3] for v ∈ V]
         indStart = [findmax(z)[2]]
@@ -86,7 +87,7 @@ for testCase = 1:8
 
         # Obtain mesh faces and vertices
         F = tofaces(faces(M))
-        V = topoints(coordinates(M))
+        V = topoints(GeometryBasics.coordinates(M))
         F, V, _ = mergevertices(F, V)
         F, V = subtri(F, V, 1; method=:Loop)
         z = [v[3] for v ∈ V]

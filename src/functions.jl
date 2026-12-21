@@ -3574,7 +3574,6 @@ function edges2curve(Eb::Vector{LineFace{T}}; remove_last=false) where T<:Intege
         else
             return ind
         end
-
     end
 end
 
@@ -3609,7 +3608,7 @@ function pointspacingmean(F::Vector{NgonFace{N,TF}}, V::Vector{Point{ND,TV}}) wh
     else
         E = meshedges(F; unique_only=true)
     end
-    pSum = 0.0
+    pSum = TV(0)
     @inbounds for e in E
         pSum += norm(V[e[1]]-V[e[2]])
     end
@@ -3618,7 +3617,7 @@ end
 
 function pointspacingmean(F::Vector{NgonFace{N,TF} where N}, V::Vector{Point{ND,TV}}) where TF<:Integer where ND where TV<:Real
     E = meshedges(F; unique_only=true)
-    pSum = 0.0
+    pSum = TV(0)
     @inbounds for e in E
         pSum += norm(V[e[1]]-V[e[2]])
     end
@@ -3659,7 +3658,7 @@ function pointspacingmax(F::Vector{NgonFace{N,TF}}, V::Vector{Point{ND,TV}}) whe
     else
         E = meshedges(F; unique_only=true)
     end
-    pMax = 0.0
+    pMax = TV(0.0)
     @inbounds for e in E
         pMax = max(pMax, norm(V[e[1]]-V[e[2]]))
     end
@@ -3700,7 +3699,7 @@ function pointspacingmin(F::Vector{NgonFace{N,TF}}, V::Vector{Point{ND,TV}}) whe
     else
         E = meshedges(F; unique_only=true)
     end
-    pMin = Inf
+    pMin = TV(Inf)
     @inbounds for e in E
         pMin = min(pMin, norm(V[e[1]]-V[e[2]]))
     end
@@ -3732,14 +3731,17 @@ yields a closed cylinder
 * `face_type` is a symbol that is either `:quad` (default), `tri`, `tri_slash`, 
 or `quad2tri`. 
 """
-function extrudecurve(V1::Vector{Point{ND,TV}}; extent=1.0, direction=:positive, n=Vec{3,Float64}(0.0, 0.0, 1.0), num_steps=0, close_loop=false, face_type=:quad) where ND where TV<:Real
-
+function extrudecurve(V1::Vector{Point{ND,TV}}; extent=TV(1), direction=:positive, n=Vec{3,TV}(0.0, 0.0, 1.0), num_steps=0, close_loop=false, face_type=:quad) where ND where TV<:Real
     # Derive num_steps from curve point spacing if missing    
     if num_steps == 0 # If zero we'll compute num_steps based on curve point spacing
         num_steps = spacing2numsteps(extent, pointspacingmean(V1; close_loop=close_loop); close_loop=false)
         if face_type==:tri
             num_steps = num_steps + Int(iseven(num_steps)) # Force uneven
         end
+    end
+
+    if eltype(n) != TV
+        convert(Vec{3,TV}, n)
     end
 
     # Check if num_steps is okay
@@ -3778,7 +3780,6 @@ each entity in `F`. E.g. `C.==1` for the first group and `C.==2`` for the
 second and so on.     
 """
 function meshgroup(F; con_type=:v, indStart=1, stop_at=nothing)
-
     if con_type == :v # Group based on vertex connectivity 
         con_F2F = con_face_face_v(F)
     elseif con_type == :e # Group based on edge connectivity
@@ -3881,7 +3882,7 @@ function distmarch(F::Vector{NgonFace{N,Int}}, V::Vector{Point{ND,TV}}, indStart
     # Compute "Laplacian umbrella" point-to-point distances 
     if isnothing(dd)
         numEdgesEst = length(V)+length(F)-2 # Estimate of number of edges based on Euler's characteristic X = nV-nE+nF = 2 
-        dd = Dict{Tuple{Int64,Int64},Float64}()
+        dd = Dict{Tuple{Int64,Int64}, TV}()
         sizehint!(dd, numEdgesEst)
         for (i, v) in enumerate(V) # For each point 
             @inbounds for j in con_V2V[i] # For each point in Laplacian umbrella
@@ -3894,9 +3895,9 @@ function distmarch(F::Vector{NgonFace{N,Int}}, V::Vector{Point{ND,TV}}, indStart
     end
 
     if isnothing(d)
-        d = fill(Inf, length(V)) # Initialise distance vector as all Inf values
+        d = fill(TV(Inf), length(V)) # Initialise distance vector as all Inf values
         ind_unused = unused_indices(F, V) # Get indices for V in F that are used 
-        d[ind_unused] .= NaN
+        d[ind_unused] .= TV(NaN)
     end
 
     if isnothing(l)
@@ -3906,20 +3907,20 @@ function distmarch(F::Vector{NgonFace{N,Int}}, V::Vector{Point{ND,TV}}, indStart
     # Set isolated (non-connected) point distances to NaN 
     for (i, c) in enumerate(con_V2V)
         if isempty(c)
-            d[i] = NaN
+            d[i] = TV(NaN)
         end
     end
 
     # Set start distances and start group ids
     for (groupId, i) in enumerate(indStart)
-        d[i] = 0.0 # Set to zero
+        d[i] = TV(0) # Set to zero
         l[i] = groupId # Set as start group
     end
 
     # Start marching
     indGrow = Set{Int}(indStart) # Current set to check distance for
     madeChange = false # Keep track of update flag
-    maxD = 0.0
+    maxD = TV(0)
     while true
         indGrowNext = Set{Int}()#; sizehint!(indGrowNext, length(V))   
         @inbounds for i in indGrow # For each point in current grow set           
@@ -3944,7 +3945,7 @@ function distmarch(F::Vector{NgonFace{N,Int}}, V::Vector{Point{ND,TV}}, indStart
             break
         end
     end
-    d[isinf.(d)] .= NaN # Change Inf to NaN
+    d[isinf.(d)] .= TV(NaN) # Change Inf to NaN
     return d, dd, l
 end
 
@@ -4047,7 +4048,14 @@ When `triSide=0` both inward and outward intersections are considered.
 # References 
 1. [Möller, Tomas; Trumbore, Ben (1997). _Fast, Minimum Storage Ray-Triangle Intersection_. Journal of Graphics Tools. 2: 21-28. doi: 10.1080/10867651.1997.10487468.](https://doi.org/10.1080/10867651.1997.10487468)
 """
-function ray_triangle_intersect(F::Vector{TriangleFace{TF}}, V::Vector{Point{ND,TV1}}, ray_origin::Union{Point{ND,TV2},Vec{ND,TV2}}, ray_vector::Union{Point{ND,TV3},Vec{ND,TV3}}; rayType=:ray, triSide=1, tolEps=eps(Float64)) where TF<:Integer where ND where TV1<:Real where TV2<:Real where TV3<:Real
+function ray_triangle_intersect(F::Vector{TriangleFace{TF}}, V::Vector{Point{ND,TV1}}, ray_origin::Union{Point{ND,TV2},Vec{ND,TV2}}, ray_vector::Union{Point{ND,TV3},Vec{ND,TV3}}; rayType=:ray, triSide=1, tolEps=eps(Float64)) where TF<:Integer where ND where TV1<:Real where TV2<:Real where TV3<:Real   
+    if eltype(ray_origin) != TV1
+        convert(Point{3,TV1}, ray_origin)
+    end
+    if eltype(ray_vector) != TV1
+        convert(Vec{3,TV1}, ray_vector)
+    end
+
     P = Vector{Point{3,TV1}}()
     sizehint!(P, length(F))
     indIntersect = Vector{Int}()
@@ -4075,6 +4083,12 @@ function ray_triangle_intersect(f::TriangleFace{Int}, V::Vector{Point{ND,TV1}}, 
     if rayType == :ray
         ray_vector = normalize(ray_vector)
     end
+    if eltype(ray_origin) != TV1
+        convert(Point{3,TV1}, ray_origin)
+    end
+    if eltype(ray_vector) != TV1
+        convert(Vec{3,TV1}, ray_vector)
+    end
 
     # Edge vectors
     P1 = V[f[1]] # First corner point
@@ -4098,15 +4112,15 @@ function ray_triangle_intersect(f::TriangleFace{Int}, V::Vector{Point{ND,TV1}}, 
     if boolDet
         s = ray_origin .- P1
         λ₂ = dot(s, ray_cross_e2)/det_val
-        if λ₂ >= 0 && λ₂ <= 1 # On triangle according to u            
+        if λ₂ >= TV1(0) && λ₂ <= TV1(1) # On triangle according to u            
             s_cross_e1 = cross(s, vec_edge_1)
             λ₃ = dot(ray_vector, s_cross_e1)/det_val
-            if λ₃ >= 0 && (λ₂+λ₃) <= 1 # On triangle according to both u and v
+            if λ₃ >= TV1(0) && (λ₂+λ₃) <= TV1(1) # On triangle according to both u and v
                 # Along ray/line coordinates i.e. intersection is at ray_origin + t.*ray_vector 
                 t = dot(vec_edge_2, s_cross_e1)/det_val
-                if rayType == :ray || (rayType == :line && t>=0 && t<=1.0)
+                if rayType == :ray || (rayType == :line && t>=TV1(0) && t<=TV1(1))
                     p = ray_origin .+ t .* ray_vector # same as: P1 .+ u.*P21 .+ v.*P31                    
-                    b = Point{3,TV1}(1.0 - λ₂ - λ₃, λ₂, λ₃)
+                    b = Point{3,TV1}(1 - λ₂ - λ₃, λ₂, λ₃)
                 end
             end
         end

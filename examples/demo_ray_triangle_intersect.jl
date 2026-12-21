@@ -85,8 +85,7 @@ for x = range(-1.25,1.25,np)
     lines!(ax1,[ray_origin,ray_origin.+ray_vector], color=:blue)    
 
     if !isempty(P)
-        CP = raytrace_interp(F, C, indIntersect, B)        
-        println(CP)   
+        CP = raytrace_interp(F, C, indIntersect, B)                
         scatter!(ax1, P, markersize = markerSize, color=CP, colormap=cmap, colorrange=[-1.0, 1.0], strokewidth=0.0)    
         meshplot!(ax1, F[indIntersect], V, color=(:red, 0.1), strokecolor=:red, strokewidth=2, transparency=true)
     end
